@@ -1,0 +1,45 @@
+{
+  "best_model": "ResNet50",
+  "xai_metrics": [
+    {
+      "model": "AlexNet",
+      "n_images": 5,
+      "gradcam_deletion_auc_mean": 0.3994,
+      "gradcam_deletion_auc_std": 0.2036,
+      "scorecam_deletion_auc_mean": 0.4026,
+      "scorecam_deletion_auc_std": 0.1367
+    },
+    {
+      "model": "MobileNetV2",
+      "n_images": 5,
+      "gradcam_deletion_auc_mean": 0.4921,
+      "gradcam_deletion_auc_std": 0.2432,
+      "scorecam_deletion_auc_mean": 0.49,
+      "scorecam_deletion_auc_std": 0.248
+    },
+    {
+      "model": "ResNet50",
+      "n_images": 10,
+      "gradcam_deletion_auc_mean": 0.7024,
+      "gradcam_deletion_auc_std": 0.1687,
+      "scorecam_deletion_auc_mean": 0.6886,
+      "scorecam_deletion_auc_std": 0.1704
+    },
+    {
+      "model": "EfficientNet_B0",
+      "n_images": 5,
+      "gradcam_deletion_auc_mean": 0.6407,
+      "gradcam_deletion_auc_std": 0.2014,
+      "scorecam_deletion_auc_mean": 0.6594,
+      "scorecam_deletion_auc_std": 0.1956
+    },
+    {
+      "model": "InceptionV3",
+      "n_images": 5,
+      "gradcam_deletion_auc_mean": 0.4108,
+      "gradcam_deletion_auc_std": 0.2244,
+      "scorecam_deletion_auc_mean": 0.3926,
+      "scorecam_deletion_auc_std": 0.1633
+    }
+  ]
+}

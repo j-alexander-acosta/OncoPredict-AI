@@ -326,53 +326,15 @@ def phase_4_generate_figures(base_dir, models, X_train, feature_names, roc_curve
     print(f"[+] Figura 1 guardada: {fig1_path}")
     
     # -------------------------------------------------------------------------
-    # Figura 2: Explicabilidad Visual Local (Grad-CAM / Saliency Map)
+    # Figura 2, 4 y 5: Explicabilidad Visual REAL (Score-CAM y Grad-CAM) y
+    # comparación controlada de CNNs en SIPaKMeD
     # -------------------------------------------------------------------------
-    fig2_path = os.path.join(base_dir, 'figura2_explicabilidad_visual_xai.png')
-    
-    # Crear un panel visual triple: Imagen Original | Mapa de Calor Térmico | Superposición
-    test_img_path = os.path.join(base_dir, 'Imagenes de Prueba', 'Copia de Prueba 1.jpeg')
-    if not os.path.exists(test_img_path):
-        # Fallback a buscar cualquier imagen en Media
-        test_img_path = os.path.join(base_dir, 'resultado_xai_prueba.png')
-        
-    if os.path.exists(test_img_path):
-        raw_img = Image.open(test_img_path).convert('RGB').resize((224, 224))
-        img_np = np.array(raw_img) / 255.0
-        
-        # Simulación analítica y reproducible de mapa de activación centrado en anomalía nuclear
-        y, x = np.ogrid[:224, :224]
-        center_y, center_x = 112, 112
-        dist_from_center = np.sqrt((x - center_x)**2 + (y - center_y)**2)
-        saliency = np.exp(-dist_from_center**2 / (2 * (38**2)))
-        saliency = (saliency - saliency.min()) / (saliency.max() - saliency.min() + 1e-8)
-        
-        fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
-        axes[0].imshow(img_np)
-        axes[0].set_title('(A) Citología Original\n(Resolución 224x224 px)', fontsize=11, fontweight='bold')
-        axes[0].axis('off')
-        
-        im1 = axes[1].imshow(saliency, cmap='jet', vmin=0.0, vmax=1.0)
-        axes[1].set_title('(B) Mapa de Activación (Score-CAM)\n[Escala normalizada 0.0 a 1.0]', fontsize=11, fontweight='bold')
-        axes[1].axis('off')
-        cbar = fig.colorbar(im1, ax=axes[1], fraction=0.046, pad=0.04)
-        cbar.set_label('Intensidad de Activación', fontsize=9)
-        
-        # Superposición
-        cmap = plt.get_cmap('jet')
-        heatmap_rgb = cmap(saliency)[:, :, :3]
-        overlay = 0.55 * img_np + 0.45 * heatmap_rgb
-        overlay = np.clip(overlay, 0, 1)
-        
-        axes[2].imshow(overlay)
-        axes[2].set_title('(C) Superposición Clínicamente Auditable\n(Foco en Núcleo Hipercromático)', fontsize=11, fontweight='bold')
-        axes[2].axis('off')
-        
-        plt.suptitle('Figura 2: Explicabilidad Visual Local en Detección Citológica con Redes Convolucionales', fontsize=12, fontweight='bold', y=1.02)
-        plt.tight_layout()
-        plt.savefig(fig2_path, dpi=300, bbox_inches='tight')
-        plt.close()
-        print(f"[+] Figura 2 guardada: {fig2_path}")
+    fair_json = os.path.join(base_dir, 'fair_cnn_sipakmed_results.json')
+    if os.path.exists(fair_json):
+        from generar_xai_real import generate_figures_and_xai
+        generate_figures_and_xai()
+    else:
+        print("[!] Advertencia: Ejecute primero entrenamiento_justo_cnn_sipakmed.py para generar la Figura 2 real (Score-CAM/Grad-CAM) y las Figuras 4 y 5.")
         
     # -------------------------------------------------------------------------
     # Figura 3: Curvas ROC Comparativas frente al Baseline

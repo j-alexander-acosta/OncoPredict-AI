@@ -1,0 +1,295 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+
+\geometry{
+    a4paper,
+    top=2.4cm,
+    bottom=2.4cm,
+    left=2.2cm,
+    right=2.2cm,
+    headheight=15pt
+}
+
+% Paleta de colores académica
+\definecolor{navyblue}{HTML}{0F172A}
+\definecolor{accentblue}{HTML}{1D4ED8}
+\definecolor{slate}{HTML}{334155}
+\definecolor{softblue}{HTML}{EFF6FF}
+\definecolor{softgreen}{HTML}{F0FDF4}
+\definecolor{borderblue}{HTML}{3B82F6}
+\definecolor{bordergreen}{HTML}{16A34A}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accentblue,
+    urlcolor=accentblue,
+    citecolor=accentblue,
+    pdftitle={Arquitectura del Flujo de Datos (Pipeline) del CDSS - OncoPredict AI},
+    pdfauthor={OncoPredict AI - Investigación en Inteligencia Artificial Biomédica}
+}
+
+% Formato de secciones
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{navyblue}}{\thesection.}{0.6em}{}[\titlerule]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{accentblue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{slate}}{\thesubsubsection}{0.6em}{}
+
+% Encabezados y pies de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{slate}{\textbf{OncoPredict AI} $|$ Arquitectura del Pipeline de Datos del CDSS}}
+\fancyhead[R]{\small\textcolor{slate}{Ingeniería de Datos Biomédicos}}
+\fancyfoot[C]{\small\textcolor{slate}{Página \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\setlength{\parskip}{0.55em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==============================================================================
+% TÍTULO Y RESUMEN EJECUTIVO
+% ==============================================================================
+\begin{center}
+    {\LARGE\bfseries\color{navyblue} Arquitectura del Flujo de Datos (\textit{Pipeline}) de un Sistema de Soporte a la Decisión Clínica (CDSS)}\\[0.5em]
+    {\large\bfseries\color{accentblue} Preprocesamiento Matemático, Imputación Robusta, Estandarización, Interpolación SMOTE sin Fuga de Datos e Inferencia Multimodelo}\\[0.7em]
+    {\normalsize\color{slate} Especificación Técnica del Sistema \textbf{OncoPredict AI} (\textit{UCI Cervical Cancer Dataset})}
+\end{center}
+\vspace{0.2cm}
+\hrule height 1pt
+\vspace{0.35cm}
+
+\textbf{Resumen (\textit{Abstract}).} Este documento especifica formalmente la arquitectura extremo a extremo del flujo de datos (\textit{Data Pipeline}) del Sistema de Soporte a la Decisión Clínica (\textbf{CDSS}) implementado en \textbf{OncoPredict AI}, desde la captura de los antecedentes clínicos de la paciente hasta la emisión del dictamen diagnóstico estratificado. Se formalizan matemáticamente las cinco etapas críticas del procesamiento: (1) filtrado de fuga diagnóstica concomitante, categorización tipada y tratamiento de valores atípicos (\textit{outliers}); (2) imputación estadística robusta de valores faltantes mediante la mediana poblacional de entrenamiento; (3) estandarización afín (\textit{Z-score}) de variables continuas y discretas; (4) balanceo de clases mediante interpolación convexa en subespacios de $k$-vecinos cercanos (\textbf{SMOTE}) garantizando aislamiento estricto contra la fuga de datos (\textit{data leakage}); y (5) propagación del vector transformado hacia las funciones de decisión de los cinco clasificadores supervisados y reglas de triaje epidemiológico.
+
+% ==============================================================================
+% VISIÓN GENERAL DE LA ARQUITECTURA (DIAGRAMA TIKZ)
+% ==============================================================================
+\section{Arquitectura Dual del Pipeline: Entrenamiento \textit{Offline} vs.\ Inferencia \textit{Online}}
+
+Para garantizar integridad metodológica y ausencia absoluta de contaminación entre los datos de entrenamiento y la evaluación clínica, la arquitectura del CDSS se desacopla en dos flujos operativos (Figura~\ref{fig:pipeline_arch}):
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Flujo de Entrenamiento \textit{Offline} ($85\%$ Estratificado, $N_{\text{train}} = 729$):} Calcula y congela los parámetros de imputación ($\mathbf{m}$), escalado ($\boldsymbol{\mu}, \boldsymbol{\sigma}$), sintetiza muestras positivas mediante SMOTE exclusivamente dentro del conjunto de entrenamiento y ajusta los hiperparámetros/pesos óptimos $\boldsymbol{\theta}^*$ de los clasificadores.
+    \item \textbf{Flujo de Inferencia Clínica \textit{Online} en Tiempo Real (\texttt{POST /api/predict}):} Recibe el perfil de una paciente individual, aplica las transformaciones de validación, imputación ($\mathbf{m}$) y estandarización ($\boldsymbol{\mu}, \boldsymbol{\sigma}$) pre-calculadas —\textbf{manteniendo SMOTE estrictamente inactivo}— y evalúa el vector resultante $\mathbf{z} \in \mathbb{R}^{1 \times 32}$ en las funciones de decisión para emitir el dictamen.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.55cm and 0.8cm,
+    boxtrain/.style={rectangle, rounded corners=4pt, draw=borderblue, fill=softblue, thick, text width=3.1cm, align=center, minimum height=1.15cm, font=\scriptsize\sffamily},
+    boxinfer/.style={rectangle, rounded corners=4pt, draw=bordergreen, fill=softgreen, thick, text width=3.1cm, align=center, minimum height=1.15cm, font=\scriptsize\sffamily},
+    arrow/.style={-{Stealth[scale=0.9]}, thick, color=slate},
+    dashedarrow/.style={-{Stealth[scale=0.9]}, thick, dashed, color=accentblue}
+]
+    % Fila Superior: Offline Training
+    \node[boxtrain] (t1) {\textbf{1. Depuración y Split}\\Excluye concomitantes\\Partición 85\% Train};
+    \node[boxtrain, right=of t1] (t2) {\textbf{2. Ajuste Imputador}\\Calcula medianas\\$m_i$ en $\mathcal{D}_{\text{train}}$};
+    \node[boxtrain, right=of t2] (t3) {\textbf{3. Ajuste Escalador}\\Calcula $\mu_i, \sigma_i$\\en $\mathcal{D}_{\text{train}}$};
+    \node[boxtrain, right=of t3] (t4) {\textbf{4. SMOTE (Train)}\\Interpolación convexa\\$\mathbf{z}^{\text{sint}} = (1-u)\mathbf{z}^{(p)} + u\mathbf{z}^{(nn)}$};
+    \node[boxtrain, right=of t4] (t5) {\textbf{5. Ajuste Modelos}\\Entrena LR, DT, RF,\\XGBoost y SVM-RBF};
+
+    % Fila Inferior: Online Inference
+    \node[boxinfer, below=1.1cm of t1] (i1) {\textbf{Ingreso Paciente}\\Formulario Clínico\\Vector crudo $\mathbf{x} \in \mathbb{R}^{32}$};
+    \node[boxinfer, right=of i1] (i2) {\textbf{Imputación Online}\\Sustituye $\text{NaN} \leftarrow m_i$\\Vector $\tilde{\mathbf{x}} \in \mathbb{R}^{32}$};
+    \node[boxinfer, right=of i2] (i3) {\textbf{Estandarización}\\$z_i = (\tilde{x}_i - \mu_i)/\sigma_i$\\Vector $\mathbf{z} \in \mathbb{R}^{1 \times 32}$};
+    \node[boxinfer, right=of i3] (i4) {\textbf{Función Decisión}\\Evalúa $f_m(\mathbf{z}) \to \hat{p}_m$\\(Sin aplicar SMOTE)};
+    \node[boxinfer, right=of i4] (i5) {\textbf{Dictamen CDSS}\\Triaje Epidemiológico\\y Consenso 5 Modelos};
+
+    % Flechas horizontales
+    \draw[arrow] (t1) -- (t2);
+    \draw[arrow] (t2) -- (t3);
+    \draw[arrow] (t3) -- (t4);
+    \draw[arrow] (t4) -- (t5);
+
+    \draw[arrow] (i1) -- (i2);
+    \draw[arrow] (i2) -- (i3);
+    \draw[arrow] (i3) -- (i4);
+    \draw[arrow] (i4) -- (i5);
+
+    % Flechas verticales de transferencia de parámetros
+    \draw[dashedarrow] (t2.south) -- node[right, font=\tiny\sffamily, color=accentblue] {Transfiere $m_i$} (i2.north);
+    \draw[dashedarrow] (t3.south) -- node[right, font=\tiny\sffamily, color=accentblue] {Transfiere $\mu_i, \sigma_i$} (i3.north);
+    \draw[dashedarrow] (t5.south) -- node[left, font=\tiny\sffamily, color=accentblue] {Pesos $\boldsymbol{\theta}^*$} (i4.north);
+\end{tikzpicture}%
+}
+\caption{Arquitectura desacoplada del flujo de datos en \textbf{OncoPredict AI}: fase de entrenamiento \textit{offline} (azul) y fase de inferencia clínica \textit{online} en tiempo real (verde).}
+\label{fig:pipeline_arch}
+\end{figure}
+
+% ==============================================================================
+% ETAPA 1
+% ==============================================================================
+\section{Etapa 1: Ingesta, Categorización y Manejo de Valores Atípicos}
+
+\subsection{Proyección Anti-Fuga Diagnóstica (\textit{Anti-Leakage Filtering})}
+El registro original del repositorio UCI consta de $36$ atributos que incluyen el resultado de tres pruebas diagnósticas ejecutadas durante la misma evaluación ginecológica (\texttt{Hinselmann}, \texttt{Schiller} y \texttt{Citology}) además de la biopsia confirmatoria (\texttt{Biopsy}). Para evitar que los algoritmos aprendan una dependencia trivial respecto a exámenes concomitantes, el pipeline aplica un operador de proyección $\Pi_F$ que restringe el espacio de entrada a las $d = 32$ variables estrictamente pre-procedimentales (historia clínica, demografía y factores conductuales):
+\begin{equation}
+    \mathbf{x} = \Pi_F(\tilde{\mathbf{x}}_{\text{raw}}) \in \mathbb{R}^{32}, \quad \text{donde } F = \Omega \setminus \{\text{Hinselmann}, \text{Schiller}, \text{Citology}, \text{Biopsy}\}
+\end{equation}
+
+\subsection{Categorización Estructural del Espacio de Características}
+El conjunto de $d = 32$ predictores clínicos se particiona formalmente en dos subconjuntos tipados disjuntos ($F = F_{\text{bin}} \cup F_{\text{cuant}}$):
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Subconjunto de Variables Dicotómicas / Binarias ($|F_{\text{bin}}| = 20$):} Antecedentes clínicos de presencia o ausencia (ej.\ \texttt{Smokes}, \texttt{Hormonal Contraceptives}, \texttt{IUD}, \texttt{STDs}, los $12$ tipos específicos de ITS como \texttt{STDs:HPV} o \texttt{STDs:HIV}, y los diagnósticos previos \texttt{Dx:Cancer}, \texttt{Dx:CIN}, \texttt{Dx:HPV}, \texttt{Dx}). Se codifican en el dominio booleano discreto:
+    \begin{equation}
+        x_i \in \{0, 1\}, \quad \text{donde } x_i = 1 \iff \text{Condición clínica presente}, \;\; x_i = 0 \iff \text{Ausente}.
+    \end{equation}
+    \item \textbf{Subconjunto de Variables Cuantitativas Discretas y Continuas ($|F_{\text{cuant}}| = 12$):} Variables demográficas, obstétricas y de dosis/exposición acumulada (\texttt{Age}, \texttt{Number of sexual partners}, \texttt{First sexual intercourse}, \texttt{Num of pregnancies}, \texttt{Smokes (years)}, \texttt{Smokes (packs/year)}, \texttt{Hormonal Contraceptives (years)}, \texttt{IUD (years)}, \texttt{STDs (number)}, \texttt{STDs: Number of diagnosis}, \texttt{STDs: Time since first/last diagnosis}), definidas sobre el semieje real no negativo $x_i \in \mathbb{R}_{\ge 0}$.
+\end{enumerate}
+
+\subsection{Tratamiento Matemático y Clínico de Valores Atípicos (\textit{Outliers})}
+En variables biomédicas de exposición acumulada (tales como \texttt{Smokes (packs/year)} o \texttt{Hormonal Contraceptives (years)}), la distribución poblacional exhibe una marcada \textbf{asimetría positiva (\textit{right-skewness})}: una gran masa de pacientes se concentra en $0$, mientras que una cola derecha extendida recoge pacientes con exposición crónica severa (ej.\ $20$ a $37$ paquetes/año).
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Preservación de señal patológica extrema:} A diferencia de dominios industriales donde los valores más allá de $\mu \pm 3\sigma$ se eliminan como errores de sensor, en oncología preventiva un valor extremo de tabaquismo o multiparidad constituye un marcador verídico de alto riesgo biológico. Por tanto, no se aplica truncamiento destructivo (\textit{clipping} arbitrario) de pacientes reales.
+    \item \textbf{Saneamiento sintáctico y consistencia condicional:} Todo carácter no numérico o marcador de dato desconocido (\texttt{`?'}, cadena vacía \texttt{`'} o \texttt{null}) se transforma al estado formal $\text{NaN}$. Asimismo, se impone no negatividad biológica ($x_i \ge 0$) y coherencia jerárquica (si una variable indicadora padre es $0$, su duración asociada es $0$).
+    \item \textbf{Mitigación estadística de la influencia de atípicos:} Para impedir que la cola asimétrica distorsione el preprocesamiento o la inferencia, el pipeline utiliza estimadores de tendencia central de alto punto de ruptura (la \textbf{mediana} en la Etapa 2) y funciones de activación acotadas ($\sigma(\eta) \in (0, 1)$) o particiones basadas en ordenamientos de cuantiles (CART, Random Forest, XGBoost).
+\end{itemize}
+
+% ==============================================================================
+% ETAPA 2
+% ==============================================================================
+\section{Etapa 2: Proceso de Imputación de Valores Faltantes}
+
+Los expedientes clínicos presentan datos faltantes de forma natural cuando la paciente desconoce u omite antecedentes temporales específicos. Dado que los clasificadores algebraicos y de kernel requieren vectores completos en $\mathbb{R}^{32}$, se implementa un operador de \textbf{Imputación por Mediana Poblacional}.
+
+\subsection{Formulación Matemática del Estimador de Mediana ($m_i$)}
+Para cada variable clínica $i \in \{1, \dots, 32\}$, sea $O_i = \{j \in \mathcal{I}_{\text{train}} : x_i^{(j)} \neq \text{NaN}\}$ el subconjunto de índices de pacientes del conjunto de entrenamiento con dato válido observado en el atributo $i$, de tamaño $n_i = |O_i|$.
+
+A diferencia de la media aritmética (que minimiza el error cuadrático y es arrastrada por los valores atípicos de la cola derecha), la \textbf{mediana} $m_i$ es el estimador estadístico robusto que minimiza la desviación absoluta esperada (norma $L_1$), poseyendo un punto de ruptura del $50\%$:
+\begin{equation}
+    m_i = \arg\min_{m \in \mathbb{R}} \sum_{j \in O_i} \left| x_i^{(j)} - m \right|
+\end{equation}
+
+Ordenando las observaciones válidas de entrenamiento de menor a mayor, $x_i^{(1)} \le x_i^{(2)} \le \dots \le x_i^{(n_i)}$, el valor exacto de imputación $m_i$ se obtiene mediante los estadísticos de orden:
+\begin{equation}
+    m_i = \begin{cases}
+        x_i^{\left(\frac{n_i + 1}{2}\right)}, & \text{si } n_i \text{ es impar} \\[8pt]
+        \dfrac{1}{2}\left( x_i^{\left(\frac{n_i}{2}\right)} + x_i^{\left(\frac{n_i}{2} + 1\right)} \right), & \text{si } n_i \text{ es par}
+    \end{cases}
+    \label{eq:median}
+\end{equation}
+Adicionalmente, en las variables binarias ($i \in F_{\text{bin}}$) donde la prevalencia de la condición es menor al $50\%$, la mediana coincide exactamente con la moda ($m_i = 0$), evitando introducir valores fraccionarios artificiales en antecedentes dicotómicos.
+
+\subsection{Regla Lógica de Sustitución en Inferencia}
+Cuando una paciente ingresa al CDSS con vector $\mathbf{x} = [x_1, \dots, x_{32}]^\top$, el operador de imputación genera el vector completo $\tilde{\mathbf{x}} = [\tilde{x}_1, \dots, \tilde{x}_{32}]^\top \in \mathbb{R}^{32}$ aplicando componente a componente:
+\begin{equation}
+    \tilde{x}_i = \begin{cases}
+        \text{float}(x_i), & \text{si } x_i \text{ está presente y es numérico válido} \\[4pt]
+        m_i, & \text{si } x_i \in \{\text{None}, \text{`'}, \text{`?'}, \text{NaN}\}
+    \end{cases}
+\end{equation}
+
+% ==============================================================================
+% ETAPA 3
+% ==============================================================================
+\section{Etapa 3: Estandarización de Variables (\textit{Z-Score Scaling})}
+
+El vector imputado $\tilde{\mathbf{x}} \in \mathbb{R}^{32}$ combina variables con rangos y varianzas dispares (p.\ ej., \texttt{Age} en décadas frente a \texttt{Dx:CIN} en $\{0, 1\}$). Para evitar que las variables de mayor magnitud numérica monopolicen el cálculo de distancias euclidianas (en SVM-RBF y SMOTE) o distorsionen la regularización $L_2$ (en Regresión Logística), se aplica la \textbf{Estandarización por Puntaje $Z$ (\textit{StandardScaler})}.
+
+\subsection{Formulación Matemática y Matricial}
+Sobre el conjunto de entrenamiento imputado $\tilde{\mathbf{X}}_{\text{train}} \in \mathbb{R}^{N_{\text{train}} \times 32}$, se estiman la media empírica $\mu_i$ y la desviación estándar $\sigma_i$ de cada atributo $i \in \{1, \dots, 32\}$:
+\begin{equation}
+    \mu_i = \frac{1}{N_{\text{train}}} \sum_{j=1}^{N_{\text{train}}} \tilde{x}_i^{(j)}, \qquad \sigma_i = \sqrt{\frac{1}{N_{\text{train}}} \sum_{j=1}^{N_{\text{train}}} \left(\tilde{x}_i^{(j)} - \mu_i\right)^2}
+\end{equation}
+
+Todo vector de paciente $\tilde{\mathbf{x}}$ se transforma al espacio estandarizado adimensional $\mathbf{z} = [z_1, z_2, \dots, z_{32}]^\top \in \mathbb{R}^{32}$ mediante la ecuación lineal afín:
+\begin{equation}
+    \boxed{
+    z_i = \frac{\tilde{x}_i - \mu_i}{\sigma_i}, \quad \forall i \in \{1, 2, \dots, 32\} \quad \Longleftrightarrow \quad \mathbf{z} = \boldsymbol{\Sigma}^{-1}\left(\tilde{\mathbf{x}} - \boldsymbol{\mu}\right)
+    }
+    \label{eq:zscore_pipe}
+\end{equation}
+donde $\boldsymbol{\mu} = [\mu_1, \dots, \mu_{32}]^\top$ es el vector centroide poblacional y $\boldsymbol{\Sigma} = \text{diag}(\sigma_1, \dots, \sigma_{32})$ es la matriz diagonal de dispersión. En este nuevo sistema coordenado, todas las variables poseen media nula ($\mathbb{E}[Z_i] = 0$) y varianza unitaria ($\text{Var}(Z_i) = 1$) en entrenamiento, interpretándose cada coordenada $z_i$ como el número de desviaciones estándar que separa a la paciente del promedio clínico general.
+
+% ==============================================================================
+% ETAPA 4
+% ==============================================================================
+\section{Etapa 4: Balanceo con SMOTE y Prevención de Fuga de Datos}
+
+En problemas de cribado médico, la clase patológica es severamente minoritaria: en el dataset UCI, únicamente el $6.4\%$ de la cohorte presenta biopsia positiva ($Y = 1$), frente a un $93.6\%$ de casos negativos ($Y = 0$). Entrenar directamente sobre esta proporción induce a los algoritmos a minimizar el riesgo empírico global prediciendo sistemáticamente la clase negativa ($\text{Sensibilidad} = 0\%$). Para dotar de sensibilidad clínica a los modelos sin caer en el sobreajuste del sobremuestreo por duplicación exacta, se aplica \textbf{SMOTE (\textit{Synthetic Minority Over-sampling Technique}, Chawla et al., 2002)}.
+
+\subsection{Mecanismo Matemático de Interpolación Convexa en SMOTE}
+Sea $\mathcal{S}_{\text{min}} = \{\mathbf{z}^{(p)} \in \mathbf{Z}_{\text{train}} : y^{(p)} = 1\}$ el conjunto de vectores estandarizados de pacientes con biopsia positiva pertenecientes exclusivamente a la partición de entrenamiento, con $N_{\text{min}} = |\mathcal{S}_{\text{min}}|$. Para generar muestras sintéticas hasta igualar el tamaño de la clase mayoritaria ($N_{\text{maj}}$), SMOTE opera en tres pasos geométricos en $\mathbb{R}^{32}$:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Cálculo de Matriz de Distancias en el Subespacio Minoritario:}
+    Para un vector semilla minoritario $\mathbf{z}^{(p)} \in \mathcal{S}_{\text{min}}$, se calcula la métrica euclidiana respecto a todos los demás vectores minoritarios de entrenamiento $\mathbf{z}^{(q)} \in \mathcal{S}_{\text{min}} \setminus \{\mathbf{z}^{(p)}\}$:
+    \begin{equation}
+        d\left(\mathbf{z}^{(p)}, \mathbf{z}^{(q)}\right) = \left\|\mathbf{z}^{(p)} - \mathbf{z}^{(q)}\right\|_2 = \sqrt{\sum_{i=1}^{32} \left(z_i^{(p)} - z_i^{(q)}\right)^2}
+    \end{equation}
+    \item \textbf{Identificación de la Vecindad Clínica $\mathcal{N}_k(\mathbf{z}^{(p)})$:}
+    Se seleccionan las $k = 5$ pacientes positivas con menor distancia euclidiana hacia $\mathbf{z}^{(p)}$, conformando su vecindario local $\mathcal{N}_k(\mathbf{z}^{(p)}) \subset \mathcal{S}_{\text{min}}$.
+    \item \textbf{Síntesis por Combinación Lineal Convexa:}
+    Se escoge aleatoriamente un vecino $\mathbf{z}^{(nn)} \in \mathcal{N}_k(\mathbf{z}^{(p)})$ y se genera un número aleatorio continuo $u \sim \mathcal{U}(0, 1)$. El nuevo vector sintético $\mathbf{z}^{\text{sint}} \in \mathbb{R}^{32}$ (con etiqueta $y^{\text{sint}} = 1$) se construye interpolando a lo largo del segmento de línea que une a $\mathbf{z}^{(p)}$ y $\mathbf{z}^{(nn)}$:
+    \begin{equation}
+        \boxed{
+        \mathbf{z}^{\text{sint}} = \mathbf{z}^{(p)} + u \cdot \left(\mathbf{z}^{(nn)} - \mathbf{z}^{(p)}\right) = (1 - u)\,\mathbf{z}^{(p)} + u\,\mathbf{z}^{(nn)}, \qquad u \in (0, 1)
+        }
+        \label{eq:smote}
+    \end{equation}
+\end{enumerate}
+Desde el punto de vista topológico, la ecuación~\eqref{eq:smote} rellena el interior de los símplices locales del casco convexo minoritario $\text{Conv}(\mathcal{S}_{\text{min}})$, obligando a los clasificadores a aprender regiones de decisión generalizables y continuas en lugar de memorizar puntos aislados.
+
+\subsection{Demostración de Ausencia de Fuga de Datos (\textit{Data Leakage})}
+Un fallo crítico común en pipelines biomédicos consiste en aplicar SMOTE sobre el dataset completo $\mathcal{D}$ antes de realizar la partición de entrenamiento y prueba. Si se ejecutara en ese orden incorrecto, un punto sintético $\mathbf{z}^{\text{sint}}$ asignado a $\mathcal{D}_{\text{train}}$ podría haberse construido como $(1-u)\mathbf{z}_{\text{train}}^{(p)} + u\mathbf{z}_{\text{test}}^{(nn)}$ utilizando un vecino perteneciente al conjunto de prueba $\mathcal{D}_{\text{test}}$. Esto provocaría que los vectores de evaluación quedaran linealmente codificados dentro del conjunto de entrenamiento, invalidando las métricas reportadas.
+
+El pipeline de \textbf{OncoPredict AI} garantiza matemáticamente \textbf{cero fuga de datos} mediante tres candados secuenciales:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Partición Estratificada Inicial:} El conjunto $\mathcal{D}$ se divide primero en dos subconjuntos disjuntos $\mathcal{D}_{\text{train}}$ ($85\%$) y $\mathcal{D}_{\text{test}}$ ($15\%$) tales que $\mathcal{D}_{\text{train}} \cap \mathcal{D}_{\text{test}} = \emptyset$.
+    \item \textbf{Clausura Algebraica del Grafo $k$-NN:} Tanto los estadísticos $(m_i, \mu_i, \sigma_i)$ como el conjunto de vecinos $\mathcal{N}_k(\mathbf{z}^{(p)})$ de SMOTE se restringen exclusivamente a $\mathcal{D}_{\text{train}}$:
+    \[
+    \forall \mathbf{z}^{(p)}, \mathbf{z}^{(nn)} \in \mathcal{S}_{\text{min}} \subset \mathcal{D}_{\text{train}} \implies \mathbf{z}^{\text{sint}} \in \text{Conv}(\mathcal{D}_{\text{train}}), \quad \text{independiente de } \mathcal{D}_{\text{test}}.
+    \]
+    \item \textbf{Exclusión en Inferencia y Prueba:} Los vectores de prueba ($\mathcal{D}_{\text{test}}$) y los perfiles de pacientes reales en producción jamás son alterados por SMOTE; se evalúan con su distribución clínica natural.
+\end{enumerate}
+
+% ==============================================================================
+% ETAPA 5
+% ==============================================================================
+\section{Etapa 5: Paso Final a la Función de Decisión y Emisión del Dictamen}
+
+Una vez que los datos de la paciente han sido validados, imputados ($\tilde{\mathbf{x}}$) y estandarizados ($\mathbf{z}$), el vector resultante se redimensiona como un tensor fila $\mathbf{z} \in \mathbb{R}^{1 \times 32}$ y se propaga hacia el motor de inferencia multimodelo.
+
+\subsection{Evaluación en la Función de Decisión del Clasificador ($f_m: \mathbb{R}^{32} \to [0, 1]$)}
+El vector transformado $\mathbf{z}$ ingresa simultáneamente a los cinco clasificadores entrenados para calcular la probabilidad condicional a posteriori $\hat{p} = P(Y = 1 \mid \mathbf{z})$:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Regresión Logística:} $\hat{p}_{\text{LR}}(\mathbf{z}) = \sigma\big(\mathbf{w}^\top \mathbf{z} + b\big) = \big(1 + \exp(-(\mathbf{w}^\top \mathbf{z} + b))\big)^{-1}$.
+    \item \textbf{Decision Tree (CART):} $\hat{p}_{\text{DT}}(\mathbf{z}) = N_{\ell(\mathbf{z}), 1} / N_{\ell(\mathbf{z})}$, donde $\ell(\mathbf{z})$ es la hoja terminal alcanzada tras evaluar la secuencia de umbrales booleanos $z_{i_m} \le \tau_m$.
+    \item \textbf{Random Forest:} $\hat{p}_{\text{RF}}(\mathbf{z}) = \frac{1}{100}\sum_{b=1}^{100} \hat{p}_b(\mathbf{z})$, promediando la distribución de las hojas activadas en los $100$ árboles.
+    \item \textbf{XGBoost:} $\hat{p}_{\text{XGB}}(\mathbf{z}) = \sigma\left(\sum_{k=1}^{K} f_k(\mathbf{z})\right)$, aplicando la función sigmoide a la suma aditiva de los puntajes \textit{log-odds} de las hojas activadas.
+    \item \textbf{SVM (Kernel RBF):} Evalúa el margen geométrico respecto a los vectores de soporte $f(\mathbf{z}) = \sum_{j \in \mathcal{SV}} \alpha_j y^{(j)} \exp(-\gamma\|\mathbf{z}^{(j)} - \mathbf{z}\|_2^2) + b$ y lo transforma a probabilidad mediante la calibración logística de Platt: $\hat{p}_{\text{SVM}}(\mathbf{z}) = (1 + \exp(A \cdot f(\mathbf{z}) + B))^{-1}$.
+\end{itemize}
+
+\subsection{Regla de Decisión Epidemiológica y Dictamen Clínico Final}
+Dado que la prevalencia basal de biopsia positiva en la población del estudio es $\pi_0 = 0.064$ ($6.4\%$), emplear un umbral de corte genérico de $0.50$ carecería de sensibilidad para el triaje preventivo temprano. En su lugar, el CDSS evalúa la probabilidad estimada $\hat{p}$ mediante una función de decisión escalonada calibrada sobre múltiplos del \textbf{Riesgo Relativo basal ($\text{RR} = \hat{p}/\pi_0$)}:
+\begin{equation}
+    \text{Dictamen}(\hat{p}) = \begin{cases}
+        \textbf{Bajo Riesgo} \; (\hat{p} < 0.10): & \text{Control ginecológico regular.} \\[4pt]
+        \textbf{Riesgo Moderado} \; (0.10 \le \hat{p} < 0.25): & \text{Citología y test ADN-VPH.} \\[4pt]
+        \textbf{Alto Riesgo} \; (\hat{p} \ge 0.25): & \text{Colposcopía y biopsia.}
+    \end{cases}
+\end{equation}
+
+Finalmente, el servidor empaqueta en una respuesta JSON estructurada: (i) la probabilidad porcentual $\hat{p} \times 100\%$, (ii) la clase binaria predicha $\hat{y}$, (iii) el nivel de riesgo estratificado con su recomendación médica estandarizada, (iv) el vector de características utilizado tras imputación ($\tilde{\mathbf{x}}$) para trazabilidad clínica, y (v) la \textbf{matriz de consenso multimodelo} con los dictámenes paralelos de los cinco clasificadores para respaldar la toma de decisiones del especialista.
+
+\end{document}

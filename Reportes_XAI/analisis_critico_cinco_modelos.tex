@@ -1,0 +1,258 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, backgrounds}
+
+\geometry{
+    a4paper,
+    top=2.4cm,
+    bottom=2.4cm,
+    left=2.2cm,
+    right=2.2cm,
+    headheight=15pt
+}
+
+% Paleta de colores académica
+\definecolor{navyblue}{HTML}{0F172A}
+\definecolor{accentblue}{HTML}{1D4ED8}
+\definecolor{slate}{HTML}{334155}
+\definecolor{softblue}{HTML}{EFF6FF}
+\definecolor{softamber}{HTML}{FEF3C7}
+\definecolor{softgreen}{HTML}{DCFCE7}
+\definecolor{softred}{HTML}{FEE2E2}
+\definecolor{borderblue}{HTML}{2563EB}
+\definecolor{borderamber}{HTML}{D97706}
+\definecolor{bordergreen}{HTML}{16A34A}
+\definecolor{borderred}{HTML}{DC2626}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accentblue,
+    urlcolor=accentblue,
+    citecolor=accentblue,
+    pdftitle={Análisis Crítico Exhaustivo: Limitaciones, Vulnerabilidades y Enfoque Clínico de los Cinco Modelos - OncoPredict AI},
+    pdfauthor={OncoPredict AI - Investigación en Inteligencia Artificial Biomédica}
+}
+
+% Formato de secciones
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{navyblue}}{\thesection.}{0.6em}{}[\titlerule]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{accentblue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{slate}}{\thesubsubsection}{0.6em}{}
+
+% Encabezados y pies de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{slate}{\textbf{OncoPredict AI} $|$ Análisis Crítico de Limitaciones y Uso Clínico}}
+\fancyhead[R]{\small\textcolor{slate}{Evaluación de Modelos}}
+\fancyfoot[C]{\small\textcolor{slate}{Página \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\setlength{\parskip}{0.55em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==============================================================================
+% TÍTULO Y RESUMEN EJECUTIVO
+% ==============================================================================
+\begin{center}
+    {\LARGE\bfseries\color{navyblue} Análisis Crítico Exhaustivo de Limitaciones, Vulnerabilidades y Enfoque Ideal de Uso Clínico en Clasificadores Biomédicos}\\[0.5em]
+    {\large\bfseries\color{accentblue} Sobreajuste en Alta Dimensión, Complejidad en Producción, Sensibilidad a Desbalance y \textit{Outliers}, y la Frontera de Pareto Precisión--Transparencia}\\[0.7em]
+    {\normalsize\color{slate} Evaluación Comparativa sobre Regresión Logística, Decision Tree, Random Forest, SVM (RBF) y XGBoost en \textbf{OncoPredict AI}}
+\end{center}
+\vspace{0.2cm}
+\hrule height 1pt
+\vspace{0.35cm}
+
+\textbf{Resumen (\textit{Abstract}).} La selección de un algoritmo de aprendizaje supervisado para un Sistema de Soporte a la Decisión Clínica (\textbf{CDSS}) exige evaluar no sólo sus métricas globales de discriminación, sino también sus modos de fallo estructurales frente a las patologías estadísticas inherentes a los registros médicos reales. Este documento desarrolla un análisis crítico exhaustivo sobre los cinco clasificadores implementados en \textbf{OncoPredict AI} (\textbf{Regresión Logística}, \textbf{Decision Tree}, \textbf{Random Forest}, \textbf{SVM con Kernel RBF} y \textbf{XGBoost}) a través de cuatro ejes fundamentales: (1) el riesgo de sobreajuste (\textit{overfitting}) bajo un bajo cociente de eventos por variable ($\text{EPV} = 1.72$) y alta dimensionalidad dispersa; (2) la complejidad temporal y espacial asintótica durante la inferencia clínica en producción; (3) la vulnerabilidad ante el desbalance severo ($6.4\%$ de prevalencia basal) y valores atípicos (\textit{outliers}) de exposición crónica; y (4) el compromiso entre poder predictivo y transparencia (\textit{accuracy--interpretability trade-off}), definiendo finalmente el rol clínico óptimo de cada modelo dentro de un protocolo hospitalario de cribado de cáncer cervicouterino.
+
+% ==============================================================================
+% SECCIÓN 1: ANÁLISIS TRANSVERSAL DE VULNERABILIDADES
+% ==============================================================================
+\section{Análisis Transversal de Vulnerabilidades Estadísticas y Operativas}
+
+\subsection{Riesgo de Sobreajuste (\textit{Overfitting}) y Maldición de la Dimensionalidad}
+En el conjunto de datos \textit{UCI Cervical Cancer} ($N = 858$ pacientes, $N_{\text{train}} = 729$, $d = 32$ atributos clínicos y únicamente $55$ casos confirmados de biopsia positiva), la razón de Eventos Por Variable predictora es $\text{EPV} = 55 / 32 \approx 1.72$, muy inferior al criterio bioestadístico clásico de Peduzzi ($\text{EPV} \ge 10$). Bajo esta escasez relativa de eventos positivos en un espacio de $32$ dimensiones, los cinco algoritmos exhiben vulnerabilidades estructurales diferenciadas:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Decision Tree (CART) --- Varianza Estructural Extrema:} Un árbol CART sin restricción de profundidad posee una dimensión de Vapnik-Chervonenkis ($d_{\text{VC}}$) no acotada. El algoritmo continúa fragmentando recursivamente el espacio $\mathbb{R}^{32}$ hasta aislar observaciones individuales o micro-artefactos de la interpolación SMOTE en hojas puras de $1$ o $2$ muestras. En consecuencia, memoriza el ruido muestral y sufre de \textit{inestabilidad topológica}: la alteración de un reducido porcentaje de pacientes en entrenamiento modifica la variable seleccionada en el nodo raíz y reestructura por completo el árbol resultante.
+    \item \textbf{SVM (Kernel RBF) --- Concentración de Medida y Aislamiento Gaussiano:} En espacios de dimensión moderada o alta con múltiples variables binarias dispersas (como los $12$ subtipos de infecciones de transmisión sexual con prevalencia $< 2\%$), la norma euclidiana $\|\mathbf{x} - \mathbf{x}'\|_2^2 = \sum_{i=1}^{32}(x_i - x'_i)^2$ sufre el fenómeno de concentración de distancias. Cuando el ancho de banda inverso $\gamma$ es elevado, el kernel $K(\mathbf{x}, \mathbf{x}') = \exp(-\gamma\|\mathbf{x} - \mathbf{x}'\|_2^2)$ decae abruptamente a cero fuera de una vecindad inmediata, encerrando a los vectores de soporte positivos en ``islas'' hiperesféricas locales que sobreajustan el conjunto de entrenamiento y fracasan al generalizar sobre pacientes positivas nuevas.
+    \item \textbf{Regresión Logística --- Separabilidad Cuasi-Completa y Colinealidad:} Aunque su frontera hiperplana tiene baja capacidad geométrica ($d_{\text{VC}} = d + 1 = 33$, alto sesgo y baja varianza), en variables indicadoras raras donde casi la totalidad de los registros son cero (ej.\ \texttt{STDs:AIDS} o \texttt{STDs:cervical condylomatosis}) o ante colinealidad entre variables anidadas (\texttt{STDs} frente a \texttt{STDs: Number of diagnosis}), la verosimilitud no regularizada sufre el \textit{efecto de Hauck-Donner}, empujando los pesos $w_i$ hacia $\pm\infty$. Únicamente la regularización $L_2$ ($\frac{\lambda}{2}\|\mathbf{w}\|_2^2$) garantiza la estabilidad numérica del vector de pesos.
+    \item \textbf{Random Forest vs.\ XGBoost --- Reducción de Varianza frente a Sobreajuste de Residuos:}
+    \begin{itemize}
+        \item \textbf{Random Forest} controla el sobreajuste reduciendo la varianza mediante el promedio de $B = 100$ árboles descorrelacionados ($\text{Var}(\hat{p}_{\text{RF}}) = \rho\sigma^2 + \frac{1-\rho}{B}\sigma^2$). Incrementar $B$ no induce sobreajuste adicional (Teorema de Breiman, 2001), aunque si los árboles base crecen sin poda sobre datos interpolados con SMOTE, el ensamble conserva un sesgo local hacia los segmentos sintéticos.
+        \item \textbf{XGBoost}, al construir árboles secuenciales que ajustan los gradientes de error residual $g_j = \hat{p}^{(j)}_{(t-1)} - y^{(j)}$, \textbf{sí es vulnerable al sobreajuste si el número de árboles $K$ o la profundidad $D$ son excesivos}, ya que en iteraciones avanzadas comienza a ajustar el ruido idiosincrático de casos clínicos fronterizos. Su inmunidad depende estrictamente de la penalización estructural $\Omega(f_t) = \gamma T + \frac{1}{2}\lambda\|\mathbf{w}\|_2^2$ y del factor de aprendizaje $\nu$.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Impacto Computacional y de Memoria durante la Inferencia en Producción}
+En un entorno hospitalario real donde el servidor CDSS procesa peticiones concurrentes en vivo, la complejidad temporal y la huella de memoria RAM por inferencia determinan la viabilidad de despliegue (Tabla~\ref{tab:complejidad}):
+
+\begin{table}[H]
+\centering
+\caption{Complejidad computacional asintótica de inferencia (por paciente) y huella de memoria en producción.}
+\label{tab:complejidad}
+\vspace{0.2cm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccl}
+\toprule
+\textbf{Clasificador} & \textbf{Tiempo de Inferencia} & \textbf{Memoria RAM Activa} & \textbf{Comportamiento Operativo en Producción} \\
+\midrule
+\textbf{Regresión Logística} & $\mathcal{O}(d)$ & $\mathcal{O}(d)$ & \textbf{Inmediato ($< 1\,\mu\text{s}$).} Almacena sólo $32$ pesos y $1$ sesgo ($\sim 264$ bytes). \\
+\addlinespace[0.25em]
+\textbf{Decision Tree (CART)} & $\mathcal{O}(D_{\max})$ & $\mathcal{O}(N_{\text{nodos}}) \le \mathcal{O}(2^{D_{\max}})$ & \textbf{Ultra-rápido.} Ejecuta únicamente $D_{\max}$ comparaciones booleanas sin aritmética flotante. \\
+\addlinespace[0.25em]
+\textbf{Random Forest} & $\mathcal{O}(B \cdot D_{\max})$ & $\mathcal{O}(B \cdot N_{\text{nodos}})$ & \textbf{Moderado-Alto en RAM.} Retiene $B=100$ árboles profundos completos en memoria. \\
+\addlinespace[0.25em]
+\textbf{XGBoost} & $\mathcal{O}(K \cdot D_{\text{XGB}})$ & $\mathcal{O}(K \cdot 2^{D_{\text{XGB}}})$ & \textbf{Muy eficiente.} Árboles cortos ($D_{\text{XGB}} \approx 6$) en bloques contiguos de caché CPU. \\
+\addlinespace[0.25em]
+\textbf{SVM (Kernel RBF)} & $\mathcal{O}(|\mathcal{SV}| \cdot d)$ & $\mathcal{O}(|\mathcal{SV}| \cdot d)$ & \textbf{Degradación lineal con $N$.} Evalúa $|\mathcal{SV}|$ normas euclidianas y exponenciales por paciente. \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+El hallazgo ingenieril crítico es que mientras la Regresión Logística y los modelos de árboles tienen una latencia de inferencia \textbf{independiente del tamaño de la cohorte de entrenamiento $N_{\text{train}}$}, en \textbf{SVM con Kernel RBF} la cardinalidad del conjunto de vectores de soporte crece proporcionalmente a $N_{\text{train}}$ ($|\mathcal{SV}| \propto N_{\text{train}}$). Si la base de datos hospitalaria escala a cientos de miles de expedientes electrónicos, SVM se convierte en un cuello de botella computacional y de memoria RAM.
+
+\subsection{Sensibilidad a Datos Desbalanceados y Valores Atípicos (\textit{Outliers}) Médicos}
+Los registros ginecológicos presentan simultáneamente un \textbf{desbalance extremo} ($\pi_0 = 6.4\%$ de biopsias positivas) y \textbf{distribuciones con valores atípicos clínicos legítimos} (pacientes con exposición crónica severa al tabaco o multiparidad).
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Vulnerabilidad de la Regresión Logística a puntos de alto apalancamiento (\textit{outliers}) y falsas alarmas:} En el predictor lineal $\eta = \sum_{i=1}^{32} w_i z_i + b$, las contribuciones no están acotadas individualmente. Una paciente con un valor extremo en una única variable continua (ej.\ $z_i = +8.0$ en paquetes/año de cigarrillos) desplaza linealmente todo el \textit{logit} $\eta$. Asimismo, al compensar el desbalance con SMOTE sobre clases linealmente no separables, el hiperplano se desplaza hacia la nube mayoritaria, provocando en la prueba del proyecto $19$ falsos positivos, una precisión de apenas $5.00\%$ y una exactitud del $79.84\%$.
+    \item \textbf{Colapso de Sensibilidad de SVM (Kernel RBF) en datos tabulares mixtos desbalanceados:} En la evaluación experimental de \textbf{OncoPredict AI} (Figura~\ref{fig:roc_curves}), SVM alcanzó una especificidad del $95.04\%$ pero una \textbf{sensibilidad del $0.00\%$ ($0$ verdaderos positivos detectados sobre $8$ casos reales de cáncer)}. Esto responde a una vulnerabilidad geométrica fundamental: al interpolar con SMOTE vectores que mezclan variables continuas y $20$ indicadores binarios dispersos, la variedad sintética positiva queda confinada en una subregión estrecha. En la cohorte de prueba real, las pacientes con biopsia positiva caen fuera del radio gaussiano $\gamma$ de los vectores de soporte sintéticos, recibiendo márgenes firmados negativos ($f(\mathbf{x}) < 0$). Además, ante un \textit{outlier} extremo ($\|\mathbf{x}^{(j)} - \mathbf{x}\|_2 \to \infty$), todos los términos del kernel se anulan ($K \to 0$) y la predicción colapsa ciegamente a la constante $b$.
+    \item \textbf{Invarianza a \textit{outliers} y superioridad en desbalance de los Ensambles de Árboles (Random Forest y XGBoost):} Dado que los árboles particionan el espacio según el orden de cuantiles ($x_i \le \tau$), son matemáticamente inmunes a la magnitud extrema de los \textit{outliers} en las variables predictoras. Frente al desbalance, \textbf{Random Forest} logra la mejor capacidad de ordenamiento global ($\text{AUC-ROC} = 76.45\%$), mientras que \textbf{XGBoost} —gracias a la ponderación de segundo orden por el hessiano $h_j = \hat{p}_j(1-\hat{p}_j)$ y la regularización $L_2$ de hojas— logra filtrar los falsos positivos inducidos por SMOTE, alcanzando la \textbf{máxima especificidad ($99.17\%$, sólo $1$ falso positivo) y la máxima precisión ($50.00\%$)} de todo el estudio.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{figura3_curvas_roc_comparativas.png}
+    \caption{Curvas ROC comparativas en la partición de prueba estratificada ($15\%$, $n=129$) del dataset UCI en \textbf{OncoPredict AI}, evidenciando la brecha discriminativa entre los ensambles (\textit{Random Forest} AUC $= 76.45\%$, \textit{XGBoost} AUC $= 75.41\%$) y los modelos lineales o de árbol único (\textit{Regresión Logística} AUC $= 50.93\%$, \textit{Decision Tree} AUC $= 58.06\%$).}
+    \label{fig:roc_curves}
+\end{figure}
+
+\subsection{El Compromiso entre Rendimiento Predictivo y Transparencia (\textit{Accuracy--Interpretability Trade-off})}
+La Figura~\ref{fig:pareto} formaliza la relación inversa observada entre la transparencia intrínseca del algoritmo y su capacidad discriminativa en el cribado cervical. La carcinogénesis cervicouterina no obedece a una suma lineal de efectos aislados, sino a interacciones condicionales no lineales (ej.\ coinfección por VPH de alto riesgo modulada por años de anticoncepción hormonal, edad e inmunosupresión).
+\begin{itemize}[leftmargin=1.5em]
+    \item Los modelos de \textbf{Caja Blanca} (Regresión Logística y Decision Tree) imponen restricciones geométricas severas (un único hiperplano o un árbol de reglas simple) para preservar la auditabilidad humana directa, pero sufren de subajuste (\textit{underfitting}) ante las sinergias biológicas, estancándose en un AUC-ROC de $50.93\%$--$58.06\%$.
+    \item Los modelos de \textbf{Ensamble} (Random Forest y XGBoost) capturan estas interacciones multivariantes incrementando el AUC-ROC hasta $75.41\%$--$76.45\%$ y la exactitud hasta $93.80\%$, a costa de fragmentar la decisión en centenares de árboles opacos. La incorporación de \textbf{TreeSHAP} sobre XGBoost permite romper este compromiso clásico, situando al sistema en el cuadrante ideal de alta exactitud predictiva y alta auditabilidad clínica local.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+    modelbox/.style={rectangle, rounded corners=4pt, thick, text width=3.9cm, align=center, font=\scriptsize\sffamily, inner sep=5pt},
+    axisarrow/.style={-{Stealth[scale=1.1]}, very thick, color=navyblue}
+]
+    % Ejes con amplio espacio vertical y horizontal
+    \draw[axisarrow] (0,0) -- (15.0,0) node[below left, yshift=-2pt, font=\footnotesize\bfseries\sffamily] {Rendimiento Predictivo y Discriminación Clínica (AUC-ROC / Especificidad)};
+    \draw[axisarrow] (0,0) -- (0,7.5) node[above right, font=\footnotesize\bfseries\sffamily] {Interpretabilidad Intrínseca Directa (Transparencia \textit{Ante-Hoc})};
+
+    % Nodos de modelos bien separados sin solapamiento
+    \node[modelbox, draw=borderamber, fill=softamber] (lr) at (2.4, 6.1) {\textbf{Regresión Logística}\\Caja Blanca Paramétrica\\AUC: $50.93\%$ $|$ Acc: $79.84\%$\\FP: $19$ (Precisión: $5.0\%$)};
+
+    \node[modelbox, draw=borderamber, fill=softamber] (dt) at (5.8, 4.3) {\textbf{Decision Tree (CART)}\\Caja Blanca de Reglas\\AUC: $58.06\%$ $|$ Sens: $25.0\%$\\FP: $10$ (Precisión: $16.7\%$)};
+
+    \node[modelbox, draw=borderred, fill=softred] (svm) at (5.8, 1.5) {\textbf{SVM (Kernel RBF)}\\Caja Negra Geométrica\\AUC: $65.60\%$ $|$ Acc: $89.15\%$\\Colapso Sensibilidad: $0.0\%$};
+
+    \node[modelbox, draw=borderblue, fill=softblue] (rf) at (10.8, 3.1) {\textbf{Random Forest}\\Ensamble Paralelo ($B=100$)\\AUC: $\mathbf{76.45\%}$ $|$ Acc: $92.25\%$\\Especificidad: $97.52\%$};
+
+    \node[modelbox, draw=borderblue, fill=softblue] (xgb) at (10.8, 1.1) {\textbf{XGBoost (Nativo)}\\Ensamble Secuencial GBDT\\AUC: $75.41\%$ $|$ Acc: $\mathbf{93.80\%}$\\Especif.: $\mathbf{99.17\%}$ (FP: $1$)};
+
+    \node[modelbox, draw=bordergreen, fill=softgreen] (xgbshap) at (10.8, 6.1) {\textbf{XGBoost + TreeSHAP}\\\textbf{(Óptimo Pareto CDSS)}\\Exactitud: $\mathbf{93.80\%}$ (AUC $75.4\%$)\\+ Atribución Exacta Local $\phi_i$};
+
+    % Flechas de relación
+    \draw[-{Stealth[scale=0.9]}, thick, dashed, color=slate] (lr.east) -- (dt.north west);
+    \draw[-{Stealth[scale=0.9]}, thick, dashed, color=slate] (dt.east) -- node[above, yshift=2pt, font=\tiny\sffamily, text width=2.6cm, align=center] {Pérdida de transparencia por agregación} (rf.west);
+    \draw[-{Stealth[scale=1.0]}, very thick, color=bordergreen] (xgb.east) to[out=20, in=-20] node[right, xshift=2pt, font=\scriptsize\bfseries\sffamily, color=bordergreen, text width=2.4cm, align=left] {Restauración de Explicabilidad vía Teoría de Juegos (SHAP)} (xgbshap.east);
+\end{tikzpicture}%
+}
+\caption{Frontera de Pareto entre Interpretabilidad Intrínseca y Rendimiento Predictivo en \textbf{OncoPredict AI}, mostrando cómo la integración de \textit{TreeSHAP} eleva a \textit{XGBoost} hacia el cuadrante de alta exactitud y alta auditabilidad.}
+\label{fig:pareto}
+\end{figure}
+
+% ==============================================================================
+% SECCIÓN 2: PERFIL CRÍTICO Y ENFOQUE IDEAL DE USO CLÍNICO POR MODELO
+% ==============================================================================
+\section{Perfil Crítico Individual y Enfoque Ideal de Uso Clínico}
+
+\subsection{Regresión Logística Binaria}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Limitaciones y vulnerabilidades críticas:} Subajuste severo ante relaciones no lineales; alta sensibilidad a puntos atípicos de exposición acumulada; degradación de especificidad cuando se entrena con SMOTE sobre clases solapadas ($19$ falsos positivos en prueba).
+    \item \textbf{Enfoque ideal de uso clínico:} \textbf{Auditoría Epidemiológica Poblacional y Línea Base Regulatoria.} Su utilidad óptima no reside en la clasificación individual autónoma, sino en cuantificar la magnitud y dirección del efecto marginal de cada factor mediante razones de momios ajustadas ($\text{OR}_i = e^{w_i}$) para estudios de salud pública, sirviendo además como comparador transparente obligatorio en validación clínica.
+\end{itemize}
+
+\subsection{Decision Tree (CART)}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Limitaciones y vulnerabilidades críticas:} Inestabilidad topológica extrema ante pequeñas variaciones muestrales; fragmentación exponencial de los datos que debilita el soporte estadístico de las hojas profundas; probabilidades escalonadas mal calibradas.
+    \item \textbf{Enfoque ideal de uso clínico:} \textbf{Diagramas de Flujo para Triaje Rápido de Primer Nivel y Docencia Clínica (con poda $D \le 3$).} Al traducirse directamente en reglas booleanas legibles sin calculadora y haber alcanzado la mayor sensibilidad individual en el conjunto de prueba ($25.00\%$), resulta ideal para construir guías visuales de tamizaje preliminar en consultorios rurales o de atención primaria, así como para explicar reglas de ruteo al personal médico.
+\end{itemize}
+
+\subsection{Random Forest}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Limitaciones y vulnerabilidades críticas:} Caja negra estructural ($100$ árboles profundos simultáneos); compresión de las probabilidades predichas lejos de los extremos $0$ y $1$ por efecto del promedio; mayor consumo de memoria RAM en servidor.
+    \item \textbf{Enfoque ideal de uso clínico:} \textbf{Motor de Priorización y Estratificación Continua de Listas de Cribado (\textit{Risk Ranking}).} Dado que obtuvo el \textbf{mayor AUC-ROC ($76.45\%$)} de todos los clasificadores evaluados y es altamente robusto frente a ruido y colinealidad, es el algoritmo óptimo para ordenar cohortes de pacientes según su probabilidad relativa de riesgo y priorizar el agendamiento de recursos diagnósticos limitados (citologías y colposcopías).
+\end{itemize}
+
+\subsection{Support Vector Machine con Kernel RBF}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Limitaciones y vulnerabilidades críticas:} Colapso de sensibilidad ($0.00\%$ en el benchmark tabular UCI) al evaluar espacios mixtos (variables continuas + múltiples indicadores binarios dispersos) bajo fuerte desbalance de clases; dependencia absoluta de la estandarización euclidiana; costo computacional y de memoria $\mathcal{O}(|\mathcal{SV}|\cdot d)$ creciente con el tamaño muestral; probabilidades no nativas dependientes de la calibración secundaria de Platt.
+    \item \textbf{Enfoque ideal de uso clínico:} \textbf{Verificador Secundario de Consenso o Clasificador en Subespacios Continuos Densos.} Se desaconseja su uso como clasificador único en cuestionarios epidemiológicos con abundancia de variables binarias raras. Su despliegue clínico ideal se ubica como voto conservador de alta especificidad ($95.04\%$) dentro de un comité multimodelo, o bien aplicado sobre paneles de biomarcadores continuos densos (p.\ ej., descriptores morfométricos continuos celulares o perfiles proteómicos estandarizados).
+\end{itemize}
+
+\subsection{Extreme Gradient Boosting (XGBoost)}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Limitaciones y vulnerabilidades críticas:} Riesgo de sobreajuste sobre errores de etiquetado clínico si no se regularizan estrictamente $\gamma$, $\lambda$ y la tasa de aprendizaje $\nu$; opacidad intrínseca de la suma secuencial de árboles si se despliega sin un módulo XAI acoplado.
+    \item \textbf{Enfoque ideal de uso clínico:} \textbf{Clasificador Primario de Grado Clínico en el CDSS Acoplado con \textit{TreeSHAP}.} Es el modelo de elección para liderar la inferencia tabular en \textbf{OncoPredict AI}: logra la mayor exactitud global ($93.80\%$), la máxima especificidad ($99.17\%$, reduciendo las falsas alarmas a sólo $1$ paciente en la cohorte de prueba), la mayor precisión ($50.00\%$) y un AUC-ROC competitivo ($75.41\%$). Al integrarse con \textbf{TreeSHAP}, resuelve simultáneamente la precisión diagnóstica para indicar biopsias confirmatorias y la exigencia ética de justificar matemáticamente cada predicción individual ante el médico especialista.
+\end{itemize}
+
+% ==============================================================================
+% SECCIÓN 3: MATRIZ SÍNTESIS
+% ==============================================================================
+\section{Matriz Comparativa de Limitaciones y Enfoque Clínico}
+
+\begin{table}[H]
+\centering
+\caption{Síntesis crítica de vulnerabilidades, desempeño empírico en \textbf{OncoPredict AI} y rol clínico óptimo.}
+\label{tab:matriz_critica}
+\vspace{0.2cm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+\textbf{Dimensión Crítica} & \textbf{Regresión Logística} & \textbf{Decision Tree (CART)} & \textbf{Random Forest} & \textbf{SVM (Kernel RBF)} & \textbf{XGBoost (+ TreeSHAP)} \\
+\midrule
+\textbf{Vulnerabilidad a \textit{Overfitting}} & Baja (Alto sesgo lineal) & \textbf{Muy Alta} (Sin poda) & Baja (Control por \textit{Bagging}) & Alta en espacios dispersos & Moderada (Controlada por $\gamma, \lambda$) \\
+\addlinespace[0.3em]
+\textbf{Costo Inferencia / Memoria} & \textbf{Mínimo} ($\mathcal{O}(d)$) & \textbf{Mínimo} ($\mathcal{O}(D_{\max})$) & Moderado ($\mathcal{O}(B\cdot D_{\max})$) & \textbf{Alto al escalar} ($\mathcal{O}(|\mathcal{SV}|d)$) & Bajo-Moderado ($\mathcal{O}(K\cdot D_{\text{XGB}})$) \\
+\addlinespace[0.3em]
+\textbf{Robustez a \textit{Outliers} Médicos} & \textbf{Baja} (Sesga el \textit{logit}) & \textbf{Alta} (Umbral de orden) & \textbf{Muy Alta} (Orden + Media) & Media (Decae a constante $b$) & \textbf{Alta} (Acotado por Hessiano $h_j$) \\
+\addlinespace[0.3em]
+\textbf{Comportamiento en Desbalance} & Alta tasa de FP ($19$ FP) & Mayor Sens. ($25\%$), $10$ FP & \textbf{Mejor Ranking} (AUC $76.5\%$) & \textbf{Colapso Sens.} ($0\%$ Sens.) & \textbf{Máx. Especif.} ($99.2\%$, $1$ FP) \\
+\addlinespace[0.3em]
+\textbf{Transparencia Nativa} & \textbf{Caja Blanca} (Pesos $w_i$) & \textbf{Caja Blanca} (\texttt{IF-THEN}) & Caja Negra (Comité $B=100$) & Caja Negra (Espacio $\mathcal{H}$) & Caja Negra $\to$ \textbf{Auditable SHAP} \\
+\addlinespace[0.3em]
+\textbf{Rol Clínico Ideal en CDSS} & Estudio epidemiológico (\text{OR}) & Triaje visual rápido ($D \le 3$) & Priorización de listas de espera & Consenso en variables continuas & \textbf{Motor Primario Confirmatorio} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\end{document}

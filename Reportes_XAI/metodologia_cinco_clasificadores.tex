@@ -1,0 +1,334 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{float}
+
+\geometry{
+    a4paper,
+    top=2.4cm,
+    bottom=2.4cm,
+    left=2.2cm,
+    right=2.2cm,
+    headheight=15pt
+}
+
+% Paleta de colores académica
+\definecolor{navyblue}{HTML}{0F172A}
+\definecolor{accentblue}{HTML}{1D4ED8}
+\definecolor{slate}{HTML}{334155}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accentblue,
+    urlcolor=accentblue,
+    citecolor=accentblue,
+    pdftitle={Sección Metodológica: Clasificadores Supervisados en OncoPredict AI},
+    pdfauthor={OncoPredict AI - Investigación en Inteligencia Artificial Biomédica}
+}
+
+% Formato de secciones
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{navyblue}}{\thesection.}{0.6em}{}[\titlerule]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{accentblue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{slate}}{\thesubsubsection}{0.6em}{}
+
+% Encabezados y pies de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{slate}{\textbf{OncoPredict AI} $|$ Metodología de Clasificadores Supervisados}}
+\fancyhead[R]{\small\textcolor{slate}{Cribado Clínico de Cáncer Cervicouterino}}
+\fancyfoot[C]{\small\textcolor{slate}{Página \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==============================================================================
+% ENCABEZADO DEL DOCUMENTO
+% ==============================================================================
+\begin{center}
+    {\LARGE\bfseries\color{navyblue} Metodología de los Clasificadores de Aprendizaje Supervisado en OncoPredict AI}\\[0.5em]
+    {\large\bfseries\color{accentblue} Formulación Matemática, Supuestos Estadísticos e Interpretación Clínica:\\ Regresión Logística, Decision Tree, Random Forest, XGBoost y SVM (Kernel RBF)}\\[0.7em]
+    {\normalsize\color{slate} Aplicación al Cribado Clínico de Cáncer Cervicouterino (\textit{UCI Cervical Cancer Risk Factors Dataset})}
+\end{center}
+\vspace{0.2cm}
+\hrule height 1pt
+\vspace{0.35cm}
+
+\textbf{Marco Metodológico General.} Sea $\mathcal{D} = \{(\mathbf{x}^{(j)}, y^{(j)})\}_{j=1}^{N}$ el conjunto de datos clínicos de entrenamiento tras el preprocesamiento libre de fuga de datos (\textit{data leakage}), consistente en: (i) exclusión de pruebas concomitantes (\texttt{Hinselmann}, \texttt{Schiller}, \texttt{Citology}), (ii) imputación por mediana poblacional en variables faltantes, (iii) estandarización por puntaje $Z$ ($z_i = \frac{x_i - \mu_i}{\sigma_i}$) y (iv) sobremuestreo sintético de la clase minoritaria mediante SMOTE. Cada paciente queda representada por un vector de atributos clínicos $\mathbf{x}^{(j)} \in \mathbb{R}^d$ ($d = 32$) y una variable objetivo histopatológica de biopsia $y^{(j)} \in \{0, 1\}$ (o $y^{(j)} \in \{-1, +1\}$ en la formulación de margen geométrico de SVM).
+
+% ==============================================================================
+% 1. REGRESIÓN LOGÍSTICA
+% ==============================================================================
+\section{Regresión Logística Binaria (\textit{Logistic Regression})}
+
+La Regresión Logística es un Modelo Lineal Generalizado (GLM) paramétrico que estima la probabilidad condicional a posteriori de pertenencia a la clase patológica ($Y = 1$) mediante un hiperplano de separación lineal en el espacio del logaritmo de momios (\textit{log-odds}).
+
+\subsection{Fórmulas Matemáticas de Aprendizaje y Predicción}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Predictor Lineal (\textit{Logit}) y Función de Activación Sigmoide:}
+    El modelo proyecta el vector clínico estandarizado $\mathbf{x} \in \mathbb{R}^d$ mediante una combinación lineal afín $\eta(\mathbf{x})$ y la transforma al intervalo abierto $(0, 1)$ usando la función logística estándar $\sigma(\cdot)$:
+    \begin{equation}
+        \eta(\mathbf{x}) = \mathbf{w}^\top \mathbf{x} + b = \sum_{i=1}^{d} w_i x_i + b
+    \end{equation}
+    \begin{equation}
+        \hat{p} = P(Y = 1 \mid \mathbf{x}; \mathbf{w}, b) = \sigma\big(\eta(\mathbf{x})\big) = \frac{1}{1 + \exp\big(-(\mathbf{w}^\top \mathbf{x} + b)\big)}
+    \end{equation}
+    donde $\mathbf{w} \in \mathbb{R}^d$ es el vector de pesos sinápticos y $b \in \mathbb{R}$ es el sesgo o intercepto.
+    \item \textbf{Función de Costo (Entropía Cruzada Binaria con Regularización $L_2$):}
+    El entrenamiento estima los parámetros óptimos $(\mathbf{w}^*, b^*)$ minimizando la verosimilitud negativa logarítmica (\textit{Log-Loss}) penalizada por la norma euclidiana cuadrada ($L_2$ / \textit{Ridge}):
+    \begin{equation}
+        \mathcal{L}_{\text{LR}}(\mathbf{w}, b) = -\frac{1}{N} \sum_{j=1}^{N} \left[ y^{(j)} \ln \hat{p}^{(j)} + \left(1 - y^{(j)}\right) \ln\left(1 - \hat{p}^{(j)}\right) \right] + \frac{\lambda}{2} \sum_{i=1}^{d} w_i^2
+    \end{equation}
+    donde $\lambda = \frac{1}{C} > 0$ controla la fuerza de regularización. Al ser la matriz Hessiana $\nabla^2_{\mathbf{w}}\mathcal{L}_{\text{LR}} = \frac{1}{N}\mathbf{X}^\top \mathbf{S}\mathbf{X} + \lambda \mathbf{I}$ estrictamente definida positiva ($S_{jj} = \hat{p}^{(j)}(1-\hat{p}^{(j)}) > 0$), el problema es estrictamente convexo y converge a un óptimo global único mediante el optimizador cuasi-Newton L-BFGS.
+\end{enumerate}
+
+\subsection{Supuestos Estadísticos de los Datos}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Linealidad en el \textit{Log-Odds}:} Asume una relación estrictamente lineal entre cada covariable continua y el logaritmo de la razón de momios: $\ln\left(\frac{\hat{p}}{1-\hat{p}}\right) = \mathbf{w}^\top \mathbf{x} + b$. No captura interacciones complejas ni relaciones no monótonas de forma nativa.
+    \item \textbf{Ausencia de multicolinealidad severa:} Requiere independencia lineal aproximada entre predictores; la colinealidad entre variables clínicas emparentadas (ej. \texttt{STDs} y \texttt{STDs: Number of diagnosis}) incrementa la varianza de los coeficientes $w_i$, mitigada parcialmente por la penalización $L_2$.
+    \item \textbf{Alta sensibilidad a la escala:} El término de regularización $\frac{\lambda}{2}\|\mathbf{w}\|_2^2$ penaliza la magnitud absoluta de los pesos, por lo que exige que todas las variables estén estandarizadas (\textit{Z-score}).
+    \item \textbf{Independencia muestral:} Asume que las pacientes constituyen observaciones independientes e idénticamente distribuidas (i.i.d.).
+\end{itemize}
+
+\subsection{Interpretación Clínica de los Resultados}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Probabilidad nativamente calibrada:} Dado que la función objetivo minimiza directamente la divergencia de Kullback-Leibler sobre distribuciones de Bernoulli, la salida $\hat{p} \in (0, 1)$ es una probabilidad clínica directamente calibrada.
+    \item \textbf{Explicabilidad paramétrica vía \textit{Odds Ratios} ($\text{OR}$):} Cada peso $w_i$ cuantifica la dirección y magnitud del efecto marginal del factor clínico $i$. Al exponenciar el coeficiente ($\text{OR}_i = e^{w_i}$), el médico obtiene el factor multiplicativo sobre los momios de biopsia positiva por cada desviación estándar de incremento en la variable clínica.
+\end{itemize}
+
+% ==============================================================================
+% 2. DECISION TREE (CART)
+% ==============================================================================
+\section{Árbol de Decisión (\textit{Decision Tree} --- Algoritmo CART)}
+
+El clasificador \textit{Decision Tree} (bajo el formalismo \textbf{CART}, \textit{Classification and Regression Trees}) es un algoritmo no paramétrico que particiona recursivamente el espacio de características $\mathbb{R}^d$ en subregiones hiperrectangulares disjuntas $R_1, R_2, \dots, R_M$ mediante reglas booleanas ortogonales a los ejes.
+
+\subsection{Fórmulas Matemáticas de Aprendizaje y Predicción}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Métricas de Impureza de Nodo (Índice de Gini y Entropía de Shannon):}
+    Sea $t$ un nodo que agrupa $N_t$ pacientes y sea $p(k \mid t)$ la proporción empírica de observaciones de la clase $k \in \{0, 1\}$ en dicho nodo:
+    \begin{equation}
+        p(k \mid t) = \frac{1}{N_t} \sum_{\mathbf{x}^{(j)} \in R_t} \mathbb{I}\left(y^{(j)} = k\right)
+    \end{equation}
+    La heterogeneidad diagnóstica del nodo $t$ se cuantifica mediante la \textbf{Impureza de Gini} $G(t)$ o la \textbf{Entropía de Información de Shannon} $H(t)$:
+    \begin{equation}
+        G(t) = 1 - \sum_{k=0}^{1} p(k \mid t)^2 = 2\,p(1 \mid t)\big(1 - p(1 \mid t)\big), \qquad H(t) = -\sum_{k=0}^{1} p(k \mid t)\log_2 p(k \mid t)
+    \end{equation}
+    \item \textbf{Aprendizaje Voraz por Maximización de Ganancia de Pureza ($\Delta I$):}
+    En cada nodo $t$, el algoritmo evalúa cada variable $i \in \{1, \dots, d\}$ y cada punto de corte $\tau \in \mathbb{R}$, dividiendo $t$ en dos nodos hijos: izquierdo $t_L = \{\mathbf{x} \in R_t : x_i \le \tau\}$ y derecho $t_R = \{\mathbf{x} \in R_t : x_i > \tau\}$. Se elige el par óptimo $(i^*, \tau^*)$ que maximiza la reducción de impureza:
+    \begin{equation}
+        (i^*, \tau^*) = \arg\max_{i,\, \tau} \Delta I(t, i, \tau) = \arg\max_{i,\, \tau} \left[ I(t) - \left( \frac{N_{t_L}}{N_t} I(t_L) + \frac{N_{t_R}}{N_t} I(t_R) \right) \right]
+    \end{equation}
+    \item \textbf{Predicción en el Nodo Hoja Terminal:}
+    Una paciente $\mathbf{x}$ desciende por las ramificaciones hasta alcanzar un único nodo hoja $\ell(\mathbf{x})$. La probabilidad estimada corresponde a la frecuencia relativa empírica en esa hoja:
+    \begin{equation}
+        \hat{p}(\mathbf{x}) = p\big(Y = 1 \mid \ell(\mathbf{x})\big) = \frac{N_{\ell(\mathbf{x}),\, 1}}{N_{\ell(\mathbf{x})}}, \qquad \hat{y}(\mathbf{x}) = \mathbb{I}\big(\hat{p}(\mathbf{x}) \ge 0.5\big)
+    \end{equation}
+\end{enumerate}
+
+\subsection{Supuestos Estadísticos de los Datos}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Libre de distribución (\textit{Distribution-Free}):} No asume normalidad, linealidad ni homocedasticidad.
+    \item \textbf{Invarianza total a la escala y transformaciones monótonas:} Como las particiones dependen únicamente del ordenamiento ordinal de los datos ($x_i \le \tau$), el algoritmo arroja exactamente la misma estructura con variables crudas o estandarizadas.
+    \item \textbf{Particiones ortogonales e interacciones condicionales:} Asume que el espacio de riesgo puede segmentarse mediante fronteras paralelas a los ejes coordenados, capturando de forma natural interacciones condicionales jerárquicas entre variables clínicas.
+\end{itemize}
+
+\subsection{Interpretación Clínica de los Resultados}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Frecuencia empírica escalonada (no calibrada en árboles sin poda):} La salida $\hat{p}(\mathbf{x})$ no proviene de una función continua suave, sino de la proporción histórica de casos positivos en la hoja terminal. Si el árbol crece sin restricción de profundidad (\texttt{max\_depth=None}), las hojas se vuelven puras ($N_{\ell} = 1$) y las probabilidades colapsan al conjunto binario $\{0.0, 1.0\}$.
+    \item \textbf{Transparencia algorítmica total:} Cada predicción equivale a una conjunción lógica de reglas médicas (\texttt{IF-THEN}) directamente auditable en guías de práctica clínica.
+\end{itemize}
+
+% ==============================================================================
+% 3. RANDOM FOREST
+% ==============================================================================
+\section{Bosques Aleatorios (\textit{Random Forest})}
+
+\textit{Random Forest} es un meta-algoritmo de ensamble paralelo basado en \textbf{Bagging} (\textit{Bootstrap Aggregating}) combinado con submuestreo aleatorio de atributos en cada partición, diseñado para abatir la alta varianza estructural de los árboles CART profundos sin incrementar su sesgo.
+
+\subsection{Fórmulas Matemáticas de Aprendizaje y Predicción}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Muestreo \textit{Bootstrap} y Subespacio Aleatorio de Atributos:}
+    Se entrenan $B$ árboles independientes $\{T_1, T_2, \dots, T_B\}$ ($B = 100$ en \textbf{OncoPredict AI}):
+    \begin{itemize}
+        \item Cada árbol $T_b$ se ajusta sobre un conjunto $\mathcal{D}_b^*$ de tamaño $N$ muestreado con reemplazo (\textit{bootstrap}) a partir de $\mathcal{D}$.
+        \item En cada nodo interno de $T_b$, se seleccionan aleatoriamente sin reemplazo $m_{\text{try}} = \lfloor\sqrt{d}\rfloor \approx 5$ variables clínicas candidatas entre las $d = 32$ disponibles, eligiendo el mejor corte de Gini sólo dentro de ese subconjunto.
+    \end{itemize}
+    \item \textbf{Predicción por Promedio de Probabilidades del Comité:}
+    La probabilidad asignada a la paciente $\mathbf{x}$ es el promedio aritmético de las probabilidades posteriores emitidas por los $B$ árboles individuales:
+    \begin{equation}
+        \hat{p}_{\text{RF}}(Y = 1 \mid \mathbf{x}) = \frac{1}{B} \sum_{b=1}^{B} \hat{p}_b(Y = 1 \mid \mathbf{x}), \qquad \hat{y}_{\text{RF}}(\mathbf{x}) = \mathbb{I}\left(\hat{p}_{\text{RF}}(Y = 1 \mid \mathbf{x}) \ge 0.5\right)
+    \end{equation}
+    \item \textbf{Ecuación de Reducción de Varianza del Ensamble:}
+    Si cada árbol posee varianza $\sigma^2$ y la correlación promedio entre pares de árboles es $\rho$, la varianza del estimador promediado satisface:
+    \begin{equation}
+        \text{Var}\big(\hat{p}_{\text{RF}}(\mathbf{x})\big) = \rho \sigma^2 + \frac{1 - \rho}{B} \sigma^2
+    \end{equation}
+    El incremento de $B$ anula el segundo término, mientras que la restricción $m_{\text{try}} \ll d$ descorrelaciona los árboles (disminuye $\rho$), logrando el mayor poder discriminativo global en el benchmark tabular ($\text{AUC-ROC} = 76.45\%$).
+\end{enumerate}
+
+\subsection{Supuestos Estadísticos de los Datos}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{No paramétrico e invariante a la escala:} No requiere supuestos de linealidad, normalidad ni estandarización de las variables clínicas.
+    \item \textbf{Robustez frente a colinealidad y variables ruidosas:} El submuestreo de atributos $m_{\text{try}}$ garantiza que variables clínicas predictivas pero correlacionadas tengan oportunidad de liderar particiones en distintos árboles del bosque.
+    \item \textbf{Acotamiento al casco convexo de entrenamiento:} Al promediar proporciones observadas en hojas, no extrapola tendencias fuera del rango observado en los datos de entrenamiento.
+\end{itemize}
+
+\subsection{Interpretación Clínica de los Resultados}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Proporción de consenso de un comité médico virtual:} El valor $\hat{p}_{\text{RF}} \in [0, 1]$ cuantifica la fracción ponderada de los $100$ árboles de decisión que clasifican a la paciente como positiva. Aunque ordena el riesgo de forma sobresaliente (alto AUC-ROC), las probabilidades extremas tienden a comprimirse hacia el centro debido al promedio de múltiples árboles descorrelacionados.
+    \item \textbf{Interpretabilidad \textit{Post-Hoc}:} Al perderse la visualización de un árbol único, la importancia clínica de las variables se audita globalmente mediante la disminución media de impureza (\textit{Mean Decrease in Impurity}, MDI) o localmente mediante valores SHAP.
+\end{itemize}
+
+% ==============================================================================
+% 4. XGBOOST
+% ==============================================================================
+\section{\textit{Extreme Gradient Boosting} (XGBoost)}
+
+\textbf{XGBoost} es un sistema de ensamble secuencial aditivo de árboles de regresión (\textit{Gradient Boosted Decision Trees}, GBDT) que minimiza una aproximación de Taylor de segundo orden de la función de pérdida logística, penalizando explícitamente la complejidad topológica y paramétrica de cada árbol.
+
+\subsection{Fórmulas Matemáticas de Aprendizaje y Predicción}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Modelo Aditivo en el Espacio \textit{Log-Odds}:}
+    XGBoost suma secuencialmente $K$ árboles de regresión $\{f_1, f_2, \dots, f_K\} \subset \mathcal{F}$, donde cada árbol $f_k(\mathbf{x}) = w_{q(\mathbf{x})}$ asigna un peso continuo $w_m \in \mathbb{R}$ a la hoja $m = q(\mathbf{x}) \in \{1, \dots, T\}$. El puntaje acumulado (\textit{raw margin}) y la probabilidad en el paso final $K$ son:
+    \begin{equation}
+        \hat{z}^{(j)}_{(K)} = \sum_{k=1}^{K} f_k\left(\mathbf{x}^{(j)}\right), \qquad \hat{p}^{(j)}_{\text{XGB}} = \sigma\left(\hat{z}^{(j)}_{(K)}\right) = \frac{1}{1 + \exp\left(-\hat{z}^{(j)}_{(K)}\right)}
+    \end{equation}
+    \item \textbf{Objetivo Regularizado y Expansión de Taylor de Segundo Orden:}
+    En la iteración $t$, se busca el árbol $f_t$ que minimiza el funcional regularizado:
+    \begin{equation}
+        \mathcal{L}^{(t)}_{\text{XGB}} = \sum_{j=1}^{N} \ell\left(y^{(j)},\, \hat{z}^{(j)}_{(t-1)} + f_t\left(\mathbf{x}^{(j)}\right)\right) + \Omega(f_t), \qquad \Omega(f_t) = \gamma T + \frac{1}{2}\lambda \sum_{m=1}^{T} w_m^2
+    \end{equation}
+    donde $\gamma$ penaliza la creación de nuevas hojas $T$ y $\lambda$ aplica regularización $L_2$ sobre los pesos de hoja. Desarrollando por Taylor hasta segundo orden:
+    \begin{equation}
+        \tilde{\mathcal{L}}^{(t)}_{\text{XGB}} \approx \sum_{j=1}^{N} \left[ g_j f_t\left(\mathbf{x}^{(j)}\right) + \frac{1}{2} h_j f_t^2\left(\mathbf{x}^{(j)}\right) \right] + \gamma T + \frac{1}{2}\lambda \sum_{m=1}^{T} w_m^2
+    \end{equation}
+    Para la pérdida de entropía cruzada (\texttt{eval\_metric='logloss'}), el gradiente $g_j$ y el hessiano $h_j$ de la paciente $j$ en el paso $t-1$ son:
+    \begin{equation}
+        g_j = \hat{p}^{(j)}_{(t-1)} - y^{(j)}, \qquad h_j = \hat{p}^{(j)}_{(t-1)}\left(1 - \hat{p}^{(j)}_{(t-1)}\right)
+    \end{equation}
+    \item \textbf{Peso Óptimo de Hoja y Ganancia Exacta de Partición:}
+    Sea $I_m = \{j : q(\mathbf{x}^{(j)}) = m\}$ el conjunto de pacientes en la hoja $m$, con $G_m = \sum_{j \in I_m} g_j$ y $H_m = \sum_{j \in I_m} h_j$. El peso analítico óptimo $w_m^*$ y la ganancia $\mathcal{G}_{\text{split}}$ al dividir un nodo en ramas izquierda ($L$) y derecha ($R$) vienen dados por:
+    \begin{equation}
+        w_m^* = -\frac{G_m}{H_m + \lambda}, \qquad \mathcal{G}_{\text{split}} = \frac{1}{2}\left[ \frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{(G_L + G_R)^2}{H_L + H_R + \lambda} \right] - \gamma
+    \end{equation}
+\end{enumerate}
+
+\subsection{Supuestos Estadísticos de los Datos}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{No paramétrico e invariante a la escala:} Basado en cuantiles ponderados por el hessiano $h_j$, es insensible a transformaciones monótonas de las variables clínicas.
+    \item \textbf{Tolerancia nativa a la dispersión (\textit{Sparsity-Aware}):} Aprende direcciones óptimas por defecto en cada nodo para manejar matrices dispersas e indicadores binarios de baja prevalencia (como diagnósticos específicos de ITS).
+    \item \textbf{Descomposición aditiva de interacciones no lineales:} Modela interacciones no lineales de orden igual a la profundidad máxima de cada árbol ($D$), corrigiendo secuencialmente los errores residuales de los árboles predecesores.
+\end{itemize}
+
+\subsection{Interpretación Clínica de los Resultados}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Probabilidad logística optimizada de alta especificidad:} Al optimizar directamente la función \textit{Log-Loss} con regularización de segundo orden, la salida $\hat{p}_{\text{XGB}}$ representa una probabilidad calibrada en escala logística que alcanza la mayor exactitud ($93.80\%$), especificidad ($99.17\%$) y precisión ($50.00\%$) en la cohorte de prueba de \textbf{OncoPredict AI}.
+    \item \textbf{Auditabilidad exacta mediante \textit{TreeSHAP}:} El puntaje \textit{log-odds} de cualquier paciente admite una descomposición aditiva exacta de teoría de juegos cooperativos:
+    \[
+    \hat{z}(\mathbf{x}) = \phi_0 + \sum_{i=1}^{32} \phi_i(\mathbf{x})
+    \]
+    donde cada valor de Shapley $\phi_i(\mathbf{x})$ cuantifica la contribución exacta del atributo clínico $i$ al riesgo individual de la paciente.
+\end{itemize}
+
+% ==============================================================================
+% 5. SUPPORT VECTOR MACHINE (KERNEL RBF)
+% ==============================================================================
+\section{Máquinas de Vectores de Soporte con Kernel RBF (\textit{SVM --- RBF})}
+
+El clasificador \textbf{SVM con Kernel de Base Radial (RBF)} es un método geométrico de margen máximo que proyecta implícitamente los vectores clínicos $\mathbf{x} \in \mathbb{R}^d$ hacia un espacio de Hilbert de dimensión infinita $\mathcal{H}$ mediante un mapeo no lineal $\phi: \mathbb{R}^d \to \mathcal{H}$, construyendo el hiperplano que maximiza la distancia geométrica hacia los casos clínicos fronterizos (\textit{vectores de soporte}).
+
+\subsection{Fórmulas Matemáticas de Aprendizaje y Predicción}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Problema Primal de Maximización del Margen Blando (\textit{Soft-Margin}):}
+    Con etiquetas bipolares $y^{(j)} \in \{-1, +1\}$ y variables de holgura $\xi_j \ge 0$ que permiten violaciones controladas del margen, el problema de optimización primal es:
+    \begin{equation}
+        \min_{\mathbf{w},\, b,\, \boldsymbol{\xi}} \quad \frac{1}{2}\|\mathbf{w}\|_{\mathcal{H}}^2 + C \sum_{j=1}^{N} \xi_j \qquad \text{sujeto a } \quad y^{(j)}\left(\langle \mathbf{w}, \phi(\mathbf{x}^{(j)}) \rangle_{\mathcal{H}} + b\right) \ge 1 - \xi_j, \;\; \xi_j \ge 0
+    \end{equation}
+    donde $\frac{2}{\|\mathbf{w}\|_{\mathcal{H}}}$ es la amplitud del margen geométrico y $C > 0$ penaliza los errores de clasificación (equivalente a minimizar la pérdida \textit{Hinge Loss} $\max(0, 1 - y^{(j)}f(\mathbf{x}^{(j)}))$).
+    \item \textbf{Problema Dual de Lagrange y el Truco del Kernel RBF:}
+    Aplicando las condiciones de Karush-Kuhn-Tucker (KKT), el problema se formula en el espacio dual sobre los multiplicadores de Lagrange $\alpha_j \in [0, C]$:
+    \begin{equation}
+        \max_{\boldsymbol{\alpha}} \quad \sum_{j=1}^{N} \alpha_j - \frac{1}{2}\sum_{j=1}^{N}\sum_{l=1}^{N} \alpha_j \alpha_l y^{(j)} y^{(l)} K\left(\mathbf{x}^{(j)}, \mathbf{x}^{(l)}\right) \qquad \text{sujeto a } \sum_{j=1}^{N} \alpha_j y^{(j)} = 0, \;\; 0 \le \alpha_j \le C
+    \end{equation}
+    Por el Teorema de Mercer (\textbf{Truco del Kernel}), el producto interno en dimensión infinita $\langle \phi(\mathbf{x}), \phi(\mathbf{x}') \rangle_{\mathcal{H}}$ se evalúa directamente mediante el \textbf{Kernel Gaussiano RBF}:
+    \begin{equation}
+        K\left(\mathbf{x}, \mathbf{x}'\right) = \exp\left(-\gamma \left\|\mathbf{x} - \mathbf{x}'\right\|_2^2\right) = \exp\left(-\gamma \sum_{i=1}^{d} \left(x_i - x'_i\right)^2\right), \quad \gamma > 0
+    \end{equation}
+    \item \textbf{Margen de Decisión Geométrico y Calibración Sigmoide de Platt:}
+    Sólo los vectores de soporte ($\mathcal{SV} = \{j : \alpha_j > 0\}$) definen la frontera. El margen funcional firmado $f(\mathbf{x})$ para una paciente nueva es:
+    \begin{equation}
+        f(\mathbf{x}) = \sum_{j \in \mathcal{SV}} \alpha_j y^{(j)} \exp\left(-\gamma \left\|\mathbf{x}^{(j)} - \mathbf{x}\right\|_2^2\right) + b, \qquad \hat{y}_{\text{SVM}}(\mathbf{x}) = \text{sgn}\big(f(\mathbf{x})\big)
+    \end{equation}
+    Para transformar la distancia geométrica $f(\mathbf{x}) \in (-\infty, +\infty)$ en una probabilidad clínica, \textbf{OncoPredict AI} emplea el \textbf{Escalado de Platt (\textit{Platt Scaling})}, ajustando por validación cruzada interna una regresión logística secundaria sobre los márgenes:
+    \begin{equation}
+        \hat{p}_{\text{SVM}}(Y = 1 \mid \mathbf{x}) = \frac{1}{1 + \exp\big(A \cdot f(\mathbf{x}) + B\big)}, \quad \text{con } A < 0, \; B \in \mathbb{R}
+    \end{equation}
+\end{enumerate}
+
+\subsection{Supuestos Estadísticos de los Datos}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Suavidad local e isotropía métrica euclidiana:} Asume que la similitud clínica entre dos pacientes depende de la distancia euclidiana isótropa $\|\mathbf{x} - \mathbf{x}'\|_2^2$ en el espacio de todas las variables.
+    \item \textbf{Dependencia crítica de la estandarización (\textit{StandardScaler}):} Dado que la norma $\|\mathbf{x} - \mathbf{x}'\|_2^2$ suma cuadráticamente las diferencias en las $32$ dimensiones, el modelo es extremadamente sensible a la escala; sin normalización previa, variables con rangos grandes (como \texttt{Age}) dominarían por completo el exponente del kernel.
+    \item \textbf{Sensibilidad al ruido en dimensiones irrelevantes:} A diferencia de los métodos basados en árboles, el kernel RBF no realiza selección interna de atributos: todas las $32$ variables aportan por igual a la distancia euclidiana.
+\end{itemize}
+
+\subsection{Interpretación Clínica de los Resultados}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Distinción fundamental entre Margen de Decisión y Probabilidad Calibrada:}
+    \begin{itemize}
+        \item La salida primaria de SVM es el \textbf{margen geométrico firmado} $f(\mathbf{x})$, que mide a qué distancia y de qué lado del hiperplano separador se ubica la paciente al compararla por similitud gaussiana contra pacientes arquetípicas fronterizas (\textit{vectores de soporte}).
+        \item La probabilidad reportada $\hat{p}_{\text{SVM}}$ es una \textbf{aproximación \textit{post-hoc} vía Escalado de Platt}. En cohortes altamente desbalanceadas como el cribado cervical, el hiperplano geométrico puede ser conservador ($f(\mathbf{x}) < 0$, priorizando especificidad del $95.04\%$), por lo que la probabilidad derivada de Platt debe interpretarse como una calibración secundaria sobre la distancia al hiperplano y no como una verosimilitud directa.
+    \end{itemize}
+\end{itemize}
+
+% ==============================================================================
+% 6. TABLA SÍNTESIS COMPARATIVA
+% ==============================================================================
+\section{Síntesis Metodológica y Comparativa de los Cinco Clasificadores}
+
+En la Tabla~\ref{tab:sintesis} se consolida la comparativa estructural, estadística y clínica de los cinco algoritmos evaluados en \textbf{OncoPredict AI}.
+
+\begin{table}[H]
+\centering
+\caption{Comparativa metodológica de los cinco clasificadores supervisados en \textbf{OncoPredict AI}.}
+\label{tab:sintesis}
+\vspace{0.2cm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+\textbf{Clasificador} & \textbf{Familia / Frontera} & \textbf{Función de Costo / Criterio} & \textbf{Sensibilidad a Escala} & \textbf{Naturaleza de la Salida} & \textbf{Interpretabilidad Clínica} \\
+\midrule
+\textbf{Regresión Logística} & Paramétrico Lineal (GLM) & Entropía Cruzada + Regularización $L_2$ & \textbf{Alta} (Obligatoria) & Probabilidad calibrada directa $\sigma(\eta)$ & \textbf{Intrínseca Alta} (\textit{Odds Ratios} $e^{w_i}$) \\
+\addlinespace[0.3em]
+\textbf{Decision Tree (CART)} & No Paramétrico (Ortogonal) & Reducción de Impureza de Gini $\Delta G(t)$ & \textbf{Nula} (Invariante) & Frecuencia empírica en hoja terminal & \textbf{Intrínseca Alta} (Reglas \texttt{IF-THEN}) \\
+\addlinespace[0.3em]
+\textbf{Random Forest} & Ensamble Paralelo (\textit{Bagging}) & Promedio de $B=100$ árboles ($m_{\text{try}}=\lfloor\sqrt{d}\rfloor$) & \textbf{Nula} (Invariante) & Proporción de consenso del comité & \textbf{Post-Hoc} (Importancia Gini / SHAP) \\
+\addlinespace[0.3em]
+\textbf{XGBoost} & Ensamble Aditivo (\textit{Boosting}) & Taylor $2^\circ$ orden \textit{Log-Loss} + $\gamma T + \frac{\lambda}{2}\|\mathbf{w}\|_2^2$ & \textbf{Nula} (Invariante) & Probabilidad logística aditiva calibrada & \textbf{Post-Hoc Exacta} (\textit{TreeSHAP} en \textit{log-odds}) \\
+\addlinespace[0.3em]
+\textbf{SVM (Kernel RBF)} & Geométrico en Hilbert ($\mathcal{H}$) & Dual de Margen Blando + Kernel $e^{-\gamma\|\mathbf{x}-\mathbf{x}'\|_2^2}$ & \textbf{Crítica} (Obligatoria) & Margen geométrico $f(\mathbf{x})$ + Platt \textit{post-hoc} & \textbf{Caja Negra} (Similitud a Vectores Soporte) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\end{document}

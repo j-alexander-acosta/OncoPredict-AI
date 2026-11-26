@@ -31,33 +31,43 @@
     },
     {
         "dataset": "SIPaKMeD",
-        "model": "MobileNet",
-        "accuracy": "49.35%",
-        "sensitivity": "49.42%",
-        "specificity": "87.19%",
-        "precision": "66.98%",
-        "f1": "49.93%",
-        "auc_roc": "81.29%"
-    },
-    {
-        "dataset": "SIPaKMeD",
-        "model": "InceptionV3",
-        "accuracy": "41.86%",
-        "sensitivity": "41.65%",
-        "specificity": "85.31%",
-        "precision": "55.46%",
-        "f1": "41.84%",
-        "auc_roc": "73.28%"
-    },
-    {
-        "dataset": "SIPaKMeD",
         "model": "ResNet50",
-        "accuracy": "33.17%",
-        "sensitivity": "33.49%",
-        "specificity": "83.14%",
-        "precision": "16.62%",
-        "f1": "20.85%",
-        "auc_roc": "60.33%"
+        "accuracy": "97.53%",
+        "sensitivity": "97.56%",
+        "specificity": "99.38%",
+        "precision": "97.55%",
+        "f1": "97.54%",
+        "auc_roc": "99.88%"
+    },
+    {
+        "dataset": "SIPaKMeD",
+        "model": "EfficientNet_B0",
+        "accuracy": "97.20%",
+        "sensitivity": "97.22%",
+        "specificity": "99.30%",
+        "precision": "97.21%",
+        "f1": "97.21%",
+        "auc_roc": "99.90%"
+    },
+    {
+        "dataset": "SIPaKMeD",
+        "model": "AlexNet",
+        "accuracy": "96.71%",
+        "sensitivity": "96.76%",
+        "specificity": "99.18%",
+        "precision": "96.72%",
+        "f1": "96.72%",
+        "auc_roc": "99.80%"
+    },
+    {
+        "dataset": "SIPaKMeD",
+        "model": "MobileNetV2",
+        "accuracy": "96.38%",
+        "sensitivity": "96.42%",
+        "specificity": "99.10%",
+        "precision": "96.41%",
+        "f1": "96.39%",
+        "auc_roc": "99.86%"
     },
     {
         "dataset": "RIVA",
@@ -100,16 +110,6 @@
         "auc_roc": "80.39%"
     },
     {
-        "dataset": "SIPaKMeD",
-        "model": "AlexNet",
-        "accuracy": "93.63%",
-        "sensitivity": "93.99%",
-        "specificity": "98.40%",
-        "precision": "93.79%",
-        "f1": "93.76%",
-        "auc_roc": "99.65%"
-    },
-    {
         "dataset": "RIVA",
         "model": "AlexNet",
         "accuracy": "59.20%",
@@ -130,16 +130,6 @@
         "auc_roc": "79.31%"
     },
     {
-        "dataset": "SIPaKMeD",
-        "model": "EfficientNet_B0",
-        "accuracy": "94.42%",
-        "sensitivity": "94.71%",
-        "specificity": "98.60%",
-        "precision": "94.49%",
-        "f1": "94.58%",
-        "auc_roc": "99.39%"
-    },
-    {
         "dataset": "RIVA",
         "model": "EfficientNet_B0",
         "accuracy": "57.50%",
@@ -158,5 +148,15 @@
         "precision": "62.43%",
         "f1": "55.62%",
         "auc_roc": "78.91%"
+    },
+    {
+        "dataset": "SIPaKMeD",
+        "model": "InceptionV3",
+        "accuracy": "97.37%",
+        "sensitivity": "97.39%",
+        "specificity": "99.34%",
+        "precision": "97.39%",
+        "f1": "97.38%",
+        "auc_roc": "99.89%"
     }
 ]

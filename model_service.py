@@ -16,6 +16,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
 from imblearn.over_sampling import SMOTE
+from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
@@ -120,6 +121,34 @@ class ModelManager:
         }
 
         self.metrics = []
+        # Baseline trivial (solo para tabla comparativa, no para inferencia clínica)
+        dummy = DummyClassifier(strategy='most_frequent')
+        dummy.fit(X_train_res, y_train_res)
+        y_pred_d = dummy.predict(X_test_scaled)
+        tn_d, fp_d, fn_d, tp_d = confusion_matrix(y_test, y_pred_d).ravel()
+        acc_d = accuracy_score(y_test, y_pred_d)
+        spec_d = tn_d / (tn_d + fp_d) if (tn_d + fp_d) > 0 else 0.0
+        self.metrics.append({
+            'model': 'Baseline (Dummy Trivial)',
+            'dataset': 'UCI',
+            'accuracy': round(float(acc_d), 4),
+            'accuracy_pct': f"{acc_d * 100:.2f}%",
+            'sensitivity': 0.0,
+            'sensitivity_pct': "0.00%",
+            'specificity': round(float(spec_d), 4),
+            'specificity_pct': f"{spec_d * 100:.2f}%",
+            'precision': 0.0,
+            'precision_pct': "0.00%",
+            'f1': 0.0,
+            'f1_pct': "0.00%",
+            'auc_roc': 0.5,
+            'auc_roc_pct': "50.00%",
+            'tp': int(tp_d),
+            'fp': int(fp_d),
+            'tn': int(tn_d),
+            'fn': int(fn_d)
+        })
+
         for name, model in self.models.items():
             model.fit(X_train_res, y_train_res)
             y_pred = model.predict(X_test_scaled)
@@ -237,22 +266,22 @@ class ModelManager:
                 'Hallazgo Clínico Validado': 'Alta interpretabilidad directa, pero menor capacidad discriminativa no lineal (AUC 50.93% - 58.06%).'
             },
             {
-                'Dominio / Modalidad': 'Imágenes Citológicas (SIPaKMeD / Herlev / RIVA)',
-                'Modelo Auditado': 'AlexNet (PyTorch)',
-                'Técnica XAI Implementada': 'Grad-CAM / Score-CAM',
-                'Tipo de Explicabilidad': 'Post-Hoc Visual (Mapa de Saliencia Espacial 224x224)',
+                'Dominio / Modalidad': 'Imágenes Citológicas — Dominio Principal (SIPaKMeD CROPPED)',
+                'Modelo Auditado': 'ResNet50 / EfficientNet-B0 (PyTorch, protocolo justo)',
+                'Técnica XAI Implementada': 'Grad-CAM + Score-CAM reales',
+                'Tipo de Explicabilidad': 'Post-Hoc Visual (activaciones reales de capa final 224x224)',
                 'Nivel Transparencia / Interpretabilidad / Auditabilidad': 'Baja / Media / Alta',
-                'Resultado Cuantitativo Clave': 'Activación normalizada [0.0, 1.0] focalizada en morfología celular (Exactitud 93.63%, AUC 99.65% en SIPaKMeD)',
-                'Hallazgo Clínico Validado': 'Foco en núcleo hipercromático y bordes citoplasmáticos (relación núcleo-citoplasma alterada), sin atención a artefactos de tinción o fondo.'
+                'Resultado Cuantitativo Clave': 'ResNet50: Acc 97.53%, F1 97.54%, AUC 99.88% (Score-CAM Del-AUC 0.6886) | EfficientNet-B0: Acc 97.20%, AUC 99.90% (Del-AUC 0.6594)',
+                'Hallazgo Clínico Validado': 'Mayor exactitud diagnóstica, pero mapas de activación más amplios por la menor resolución espacial (7x7) de la última capa convolucional.'
             },
             {
-                'Dominio / Modalidad': 'Imágenes Citológicas (SIPaKMeD)',
-                'Modelo Auditado': 'EfficientNet-B0 / CNNs',
-                'Técnica XAI Implementada': 'Deletion AUC (Score-CAM) + TCAV',
-                'Tipo de Explicabilidad': 'Cuantitativa Post-Hoc (Fidelidad Local y Sensibilidad Conceptual Global)',
+                'Dominio / Modalidad': 'Imágenes Citológicas — Dominio Principal (SIPaKMeD CROPPED)',
+                'Modelo Auditado': 'AlexNet / MobileNetV2 (PyTorch, protocolo justo)',
+                'Técnica XAI Implementada': 'Grad-CAM + Score-CAM reales + Deletion AUC',
+                'Tipo de Explicabilidad': 'Cuantitativa Post-Hoc (Fidelidad Espacial Local)',
                 'Nivel Transparencia / Interpretabilidad / Auditabilidad': 'Baja / Media-Alta / Alta',
-                'Resultado Cuantitativo Clave': 'Deletion AUC = 0.2890 (Local) | TCAV Score = 26.67% | Exactitud SVM CAV = 100.0%',
-                'Hallazgo Clínico Validado': 'Verificación matemática de que la caída de confianza responde a la oclusión del núcleo anormal y separación lineal perfecta del concepto patológico.'
+                'Resultado Cuantitativo Clave': 'AlexNet: Acc 96.71%, Del-AUC 0.3994 (Grad-CAM) / 0.4026 (Score-CAM) | MobileNetV2: Acc 96.38%, Del-AUC 0.4900 (Score-CAM)',
+                'Hallazgo Clínico Validado': 'Compromiso rendimiento vs. explicabilidad: pierden ~1 punto porcentual de exactitud frente a ResNet50 pero producen mapas más localizados.'
             }
         ]
 
@@ -356,9 +385,9 @@ class ModelManager:
 
     def get_image_metrics(self):
         self.initialize()
-        dataset_order = {'Herlev': 1, 'SIPaKMeD': 2, 'RIVA': 3, 'Intel_MobileODT': 4}
+        dataset_order = {'SIPaKMeD': 1, 'Herlev': 2, 'RIVA': 3, 'Intel_MobileODT': 4}
         image_metrics = [m for m in self.metrics if m.get('dataset') != 'UCI']
-        return sorted(image_metrics, key=lambda x: (dataset_order.get(x['dataset'], 99), x['model']))
+        return sorted(image_metrics, key=lambda x: (dataset_order.get(x['dataset'], 99), -x['accuracy'], x['model']))
 
     def get_shap_metrics(self):
         self.initialize()

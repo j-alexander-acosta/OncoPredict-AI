@@ -1,0 +1,253 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{float}
+
+\geometry{
+    a4paper,
+    top=2.5cm,
+    bottom=2.5cm,
+    left=2.3cm,
+    right=2.3cm,
+    headheight=15pt
+}
+
+% Colores institucionales / científicos
+\definecolor{navyblue}{HTML}{0F172A}
+\definecolor{accentblue}{HTML}{1D4ED8}
+\definecolor{slate}{HTML}{334155}
+\definecolor{lightbg}{HTML}{F8FAFC}
+\definecolor{bordergray}{HTML}{CBD5E1}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accentblue,
+    urlcolor=accentblue,
+    citecolor=accentblue,
+    pdftitle={Documentación Técnica: Regresión Logística y Modelos Interpretables - OncoPredict AI},
+    pdfauthor={OncoPredict AI - Investigación en Inteligencia Artificial Biomédica}
+}
+
+% Formato de títulos
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{navyblue}}{\thesection.}{0.6em}{}[\titlerule]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{accentblue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{slate}}{\thesubsubsection}{0.6em}{}
+
+% Encabezado y pie de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{slate}{\textbf{OncoPredict AI} $|$ Documentación Técnica de Modelos Interpretables}}
+\fancyhead[R]{\small\textcolor{slate}{Cribado de Cáncer Cervicouterino}}
+\fancyfoot[C]{\small\textcolor{slate}{Página \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\setlength{\parskip}{0.55em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==============================================================================
+% PORTADA / ENCABEZADO TÉCNICO
+% ==============================================================================
+\begin{center}
+    {\LARGE\bfseries\color{navyblue} Documentación Técnica de Modelos Interpretables en Inteligencia Artificial Biomédica}\\[0.5em]
+    {\large\bfseries\color{accentblue} Formulación Matemática de la Regresión Logística, Inferencia Clínica Paso a Paso y Árboles de Decisión (CART)}\\[0.8em]
+    {\normalsize\color{slate} Sistema \textbf{OncoPredict AI} --- Detección y Evaluación de Riesgo de Cáncer Cervicouterino}\\[0.3em]
+    {\small\color{slate} Dataset de Referencia: \textit{UCI Cervical Cancer (Risk Factors)} ($N = 858$ pacientes, $d = 32$ atributos clínicos)}
+\end{center}
+\vspace{0.3cm}
+\hrule height 1pt
+\vspace{0.4cm}
+
+\textbf{Resumen Ejecutivo.} Este documento técnico establece los fundamentos matemáticos, estadísticos y algorítmicos de los clasificadores intrínsecamente interpretables (\textit{White-Box Models}) implementados en el módulo clínico tabular de \textbf{OncoPredict AI}. En la primera parte se desarrolla la formulación analítica completa de la \textbf{Regresión Logística Binaria}, detallando el preprocesamiento de estandarización, el predictor lineal (\textit{logit}), la función de activación sigmoide $\sigma(\eta)$, el significado biomédico de los pesos sinápticos ($w_i$) y del sesgo ($b$), así como la demostración numérica paso a paso con datos reales de una paciente hasta obtener su probabilidad clínica de biopsia positiva. En la segunda parte se documenta la partición recursiva mediante \textbf{Árboles de Decisión (CART)} y su representación visual de reglas booleanas para auditoría médica.
+
+% ==============================================================================
+% SECCIÓN 1
+% ==============================================================================
+\section{Espacio de Características Clínicas y Preprocesamiento}
+
+En el problema de cribado clínico de cáncer cervicouterino sobre el repositorio \textit{UCI Machine Learning Repository}, cada paciente se representa mediante un vector de atributos clínicos $\mathbf{x} = [x_1, x_2, \dots, x_d]^\top \in \mathbb{R}^d$, con $d = 32$ variables demográficas, conductuales y de historial ginecológico. Para garantizar una evaluación libre de contaminación diagnóstica (\textit{data leakage}), se excluyen del vector predictor las pruebas concomitantes (\texttt{Hinselmann}, \texttt{Schiller} y \texttt{Citology}), definiendo como variable objetivo el diagnóstico histopatológico confirmatorio de biopsia:
+\[
+Y \in \{0, 1\}, \quad \text{donde } Y = 1 \text{ indica \textbf{Biopsia Positiva}} \text{ y } Y = 0 \text{ indica \textbf{Biopsia Negativa}}.
+\]
+
+\subsection{Imputación por Mediana y Estandarización (\textit{Z-Score})}
+Dado que las variables clínicas operan en escalas y unidades heterogéneas (por ejemplo, \texttt{Age} expresada en años frente a indicadores dicotómicos como \texttt{Dx:CIN} $\in \{0,1\}$), el pipeline de inferencia aplica dos transformaciones secuenciales ajustadas estrictamente sobre la partición de entrenamiento ($85\%$ estratificado):
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Imputación robusta ante valores faltantes:} Todo atributo no registrado ($x_i = \text{NaN}$) se reemplaza por la mediana empírica poblacional de entrenamiento $m_i = \text{mediana}(X_{\text{train}, i})$.
+    \item \textbf{Normalización estándar (\textit{StandardScaler}):} Cada característica clínica imputada $x_i$ se centra y escala a varianza unitaria mediante la transformación afín:
+    \begin{equation}
+        z_i = \frac{x_i - \mu_i}{\sigma_i}, \quad \forall i \in \{1, 2, \dots, 32\}
+        \label{eq:zscore}
+    \end{equation}
+    donde $\mu_i$ es la media aritmética y $\sigma_i$ es la desviación estándar del atributo $i$ en el conjunto de entrenamiento. El vector resultante $\mathbf{z} = [z_1, z_2, \dots, z_{32}]^\top \in \mathbb{R}^{32}$ es adimensional y permite comparar directamente la magnitud de los pesos del modelo.
+\end{enumerate}
+
+% ==============================================================================
+% SECCIÓN 2
+% ==============================================================================
+\section{Formulación Matemática de la Regresión Logística}
+
+La \textbf{Regresión Logística Binaria} es un modelo lineal generalizado (GLM) con función de enlace \textit{logit} que estima la probabilidad condicional a posteriori $P(Y = 1 \mid \mathbf{x})$ de que una paciente presente una lesión cervical maligna o premaligna en la biopsia. El cálculo se estructura en dos fases acopladas:
+
+\subsection{Fase A: Combinación Lineal o Predictor Lineal (\textit{Logit} $\eta$)}
+El modelo calcula primero una suma ponderada de las características estandarizadas de la paciente más un término escalar de desplazamiento:
+\begin{equation}
+    \eta(\mathbf{z}) = \mathbf{w}^\top \mathbf{z} + b = \sum_{i=1}^{32} w_i z_i + b = w_1 z_1 + w_2 z_2 + \dots + w_{32} z_{32} + b
+    \label{eq:logit_z}
+\end{equation}
+Al sustituir explícitamente la ecuación de estandarización~\eqref{eq:zscore} en~\eqref{eq:logit_z}, obtenemos el predictor lineal expresado directamente en función de los valores clínicos originales $x_i$ ingresados por el médico:
+\begin{equation}
+    \eta(\mathbf{x}) = \sum_{i=1}^{32} w_i \left(\frac{x_i - \mu_i}{\sigma_i}\right) + b
+    \label{eq:logit_x}
+\end{equation}
+
+\subsection{Fase B: Función de Activación Sigmoide y Probabilidad Condicional}
+Dado que el predictor lineal $\eta(\mathbf{x})$ toma valores en toda la recta real $(-\infty, +\infty)$, se aplica la \textbf{función logística estándar (sigmoide)} $\sigma: \mathbb{R} \to (0, 1)$ para proyectar el puntaje acumulado al intervalo válido de probabilidad:
+\begin{equation}
+    \hat{p} = P(Y = 1 \mid \mathbf{x}; \mathbf{w}, b) = \sigma\big(\eta(\mathbf{x})\big) = \frac{1}{1 + e^{-\eta(\mathbf{x})}}
+    \label{eq:sigmoid}
+\end{equation}
+
+Unificando las ecuaciones~\eqref{eq:logit_x} y~\eqref{eq:sigmoid}, la \textbf{ecuación matemática completa de la Regresión Logística} empleada en \textbf{OncoPredict AI} es:
+\begin{equation}
+    \boxed{
+    P(Y = 1 \mid \mathbf{x}) = \frac{1}{1 + \exp\left(-\left[\displaystyle\sum_{i=1}^{32} w_i \left(\frac{x_i - \mu_i}{\sigma_i}\right) + b\right]\right)}
+    }
+    \label{eq:full_lr}
+\end{equation}
+
+De forma recíproca, aplicando la función inversa $\sigma^{-1}(\hat{p}) = \ln\left(\frac{\hat{p}}{1-\hat{p}}\right)$, se demuestra que el logaritmo natural de la razón de momios (\textit{log-odds}) es una función lineal exacta de los factores de riesgo de la paciente:
+\begin{equation}
+    \ln\left(\frac{\hat{p}}{1 - \hat{p}}\right) = \sum_{i=1}^{32} w_i z_i + b \quad \Longleftrightarrow \quad \text{Odds}(Y=1 \mid \mathbf{x}) = \frac{\hat{p}}{1 - \hat{p}} = e^b \prod_{i=1}^{32} \left(e^{w_i}\right)^{z_i}
+    \label{eq:log_odds}
+\end{equation}
+
+% ==============================================================================
+% SECCIÓN 3
+% ==============================================================================
+\section{Anatomía e Interpretación Clínica de los Componentes}
+
+\subsection{Los Pesos Sinápticos o Coeficientes ($w_i \in \mathbb{R}$)}
+Cada parámetro $w_i$ representa la \textbf{tasa de cambio marginal en el \textit{log-odds}} de biopsia positiva por cada incremento de una desviación estándar ($\sigma_i$) en la variable clínica $x_i$, manteniendo constantes el resto de las variables (\textit{ceteris paribus}):
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Pesos positivos ($w_i > 0$):} Indican factores que incrementan el riesgo estimado ($\eta$ crece y acerca $\sigma(\eta)$ hacia $1$). Por ejemplo, en el modelo entrenado destacan antecedentes patológicos como \texttt{STDs:genital herpes} ($w = +0.6050$), \texttt{STDs: Time since last diagnosis} ($w = +0.5882$), \texttt{STDs:HIV} ($w = +0.5697$), \texttt{STDs: Number of diagnosis} ($w = +0.4959$) y el diagnóstico previo de neoplasia intraepitelial cervical \texttt{Dx:CIN} ($w = +0.4867$).
+    \item \textbf{Pesos negativos ($w_i < 0$):} Disminuyen el valor del \textit{logit} $\eta$ y reducen la probabilidad estimada, actuando como factores protectores o ajustes de colinealidad condicionada entre variables compuestas de ITS.
+    \item \textbf{Razón de Momios (\textit{Odds Ratio}, $\text{OR}_i = e^{w_i}$):} Exponenciar el peso $w_i$ traduce el coeficiente a un factor multiplicativo clínico directo sobre los momios de enfermedad.
+\end{itemize}
+
+\subsection{El Término de Sesgo o Intercepto ($b \in \mathbb{R}$)}
+El sesgo $b$ define el \textbf{umbral basal intrínseco (\textit{log-odds} de referencia)} del clasificador cuando la paciente presenta un perfil clínico idéntico al promedio poblacional en todas sus variables ($\forall i, x_i = \mu_i \implies z_i = 0$). En dicho escenario:
+\[
+\mathbf{z} = \mathbf{0} \implies \eta(\mathbf{0}) = b \implies \hat{p}_{\text{basal}} = \sigma(b) = \frac{1}{1 + e^{-b}}
+\]
+En el motor entrenado de \textbf{OncoPredict AI} (tras el balanceo de clases con SMOTE en entrenamiento), el intercepto converge a $b = -0.5732$, lo cual corresponde a una probabilidad basal de referencia $\sigma(-0.5732) = 0.3605$.
+
+\subsection{Propiedades de la Función Sigmoide $\sigma(\eta)$ y Optimización Convexa}
+La función sigmoide $\sigma(\eta) = (1 + e^{-\eta})^{-1}$ cumple cuatro propiedades fundamentales para el soporte a la decisión clínica:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Acotamiento probabilístico estricto:} Mapea cualquier combinación lineal extrema al rango abierto $(0, 1)$, garantizando probabilidades bien calibradas ($\lim_{\eta \to +\infty}\sigma(\eta) = 1$ y $\lim_{\eta \to -\infty}\sigma(\eta) = 0$).
+    \item \textbf{Monotonía estrictamente creciente:} Su derivada primera es siempre positiva:
+    \begin{equation}
+        \frac{d\sigma(\eta)}{d\eta} = \sigma(\eta)\big(1 - \sigma(\eta)\big) > 0, \quad \forall \eta \in \mathbb{R}
+    \end{equation}
+    lo que asegura que un mayor puntaje de riesgo acumulado $\eta$ nunca produzca una disminución en la probabilidad reportada.
+    \item \textbf{Simetría respecto al umbral de indecisión ($\eta = 0$):} Cumple $\sigma(0) = 0.50$ y $1 - \sigma(\eta) = \sigma(-\eta)$. En $\eta = 0$ alcanza su máxima sensibilidad al cambio ($\sigma'(0) = 0.25$), mientras que en valores extremos se satura suavemente, evitando que valores atípicos (\textit{outliers}) desestabilicen el clasificador.
+    \item \textbf{Estimación de parámetros por Entropía Cruzada Binaria regularizada ($L_2$):} Los parámetros óptimos $(\mathbf{w}^*, b^*)$ se obtienen minimizando la verosimilitud negativa logarítmica penalizada mediante el algoritmo cuasi-Newton L-BFGS:
+    \begin{equation}
+        \mathcal{L}(\mathbf{w}, b) = -\frac{1}{N_{\text{train}}}\sum_{j=1}^{N_{\text{train}}} \left[ y^{(j)} \ln \hat{p}^{(j)} + \left(1 - y^{(j)}\right) \ln\left(1 - \hat{p}^{(j)}\right) \right] + \frac{\lambda}{2}\sum_{i=1}^{32} w_i^2
+    \end{equation}
+\end{enumerate}
+
+% ==============================================================================
+% SECCIÓN 4
+% ==============================================================================
+\section{Demostración Clínica Paso a Paso: Sustitución de una Paciente}
+
+Para demostrar cómo el sistema transforma los datos clínicos de una paciente en una probabilidad diagnóstica, se presenta el desglose numérico exacto sobre un caso clínico real con biopsia positiva confirmada del conjunto de datos UCI (\texttt{Edad = 40 años}, \texttt{1 pareja sexual}, \texttt{inicio sexual a los 18 años}, \texttt{1 embarazo}, \texttt{0.25 años de anticonceptivos hormonales}, \texttt{diagnóstico positivo de ITS por condilomatosis vulvo-perineal hace 2 años}).
+
+\subsection{Paso 1: Estandarización y Producto por Pesos ($w_i z_i$)}
+Para cada atributo clínico de la paciente se calcula $z_i = (x_i - \mu_i)/\sigma_i$ y se multiplica por su peso $w_i$ correspondiente (Tabla~\ref{tab:sustitucion}):
+
+\begin{table}[H]
+\centering
+\caption{Sustitución numérica de las variables clínicas de la paciente en la Regresión Logística.}
+\label{tab:sustitucion}
+\vspace{0.2cm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Variable Clínica ($x_i$)} & \textbf{Valor ($x_i$)} & \textbf{Media ($\mu_i$)} & \textbf{Desv. ($\sigma_i$)} & \textbf{Z-Score ($z_i$)} & \textbf{Peso ($w_i$)} & \textbf{Aporte ($w_i z_i$)} \\
+\midrule
+\texttt{Age} & $40.00$ & $26.82$ & $8.71$ & $+1.513$ & $+0.1116$ & $+0.1689$ \\
+\texttt{First sexual intercourse} & $18.00$ & $17.05$ & $2.80$ & $+0.340$ & $-0.2164$ & $-0.0736$ \\
+\texttt{Num of pregnancies} & $1.00$ & $2.29$ & $1.43$ & $-0.901$ & $+0.1400$ & $-0.1262$ \\
+\texttt{Hormonal Contraceptives (y)} & $0.25$ & $2.03$ & $3.57$ & $-0.498$ & $+0.2290$ & $-0.1140$ \\
+\texttt{STDs:condylomatosis} & $1.00$ & $0.047$ & $0.211$ & $+4.521$ & $+0.3239$ & $+1.4643$ \\
+\texttt{STDs:vulvo-perineal condyl.} & $1.00$ & $0.045$ & $0.208$ & $+4.592$ & $+0.3606$ & $+1.6562$ \\
+\texttt{STDs: Number of diagnosis} & $1.00$ & $0.089$ & $0.304$ & $+3.000$ & $+0.4959$ & $+1.4877$ \\
+\texttt{STDs: Time since 1st diag.} & $2.00$ & $4.20$ & $1.82$ & $-1.210$ & $-0.9089$ & $+1.0994$ \\
+\texttt{STDs: Time since last diag.} & $2.00$ & $4.17$ & $1.74$ & $-1.248$ & $+0.5882$ & $-0.7340$ \\
+Resto de covariables ($23$ vars.) & --- & --- & --- & --- & --- & $-2.7244$ \\
+\midrule
+\textbf{Suma Lineal de Atributos} & \multicolumn{5}{r}{$\displaystyle\sum_{i=1}^{32} w_i z_i =$} & $\mathbf{+2.1043}$ \\
+\textbf{Término de Sesgo (Intercepto)} & \multicolumn{5}{r}{$b =$} & $\mathbf{-0.5732}$ \\
+\midrule
+\textbf{Predictor Lineal Total (\textit{Logit})} & \multicolumn{5}{r}{$\eta(\mathbf{x}) = \displaystyle\sum_{i=1}^{32} w_i z_i + b =$} & $\mathbf{+1.5311}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Paso 2: Evaluación en la Función Sigmoide}
+Sustituyendo el predictor lineal $\eta = +1.5311$ en la ecuación de la función sigmoide~\eqref{eq:sigmoid}:
+\[
+\hat{p} = P(Y = 1 \mid \mathbf{x}) = \sigma(1.5311) = \frac{1}{1 + e^{-1.5311}} = \frac{1}{1 + 0.2163} = \frac{1}{1.2163} \approx \mathbf{0.8222} \quad (\mathbf{82.2\%})
+\]
+
+\subsection{Paso 3: Estratificación Epidemiológica del Riesgo en OncoPredict AI}
+La probabilidad obtenida ($\hat{p} = 82.2\%$) se evalúa mediante los umbrales de triaje clínico calibrados respecto a la prevalencia basal del dataset ($6.4\%$):
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Bajo Riesgo ($\hat{p} < 10\%$):} Probabilidad acorde a la línea base poblacional; control ginecológico de rutina.
+    \item \textbf{Riesgo Moderado ($10\% \le \hat{p} < 25\%$):} Riesgo de $2$ a $4$ veces superior a la prevalencia basal; se sugiere citología de control y test de ADN-VPH.
+    \item \textbf{Alto Riesgo ($\hat{p} \ge 25\%$):} Riesgo más de $4$ veces superior al basal; indicación prioritaria de colposcopía y biopsia confirmatoria. Dado que $\hat{p} = 82.2\% \ge 25\%$, la paciente es clasificada como \textbf{Alto Riesgo} ($\hat{Y} = 1$).
+\end{itemize}
+
+% ==============================================================================
+% SECCIÓN 5
+% ==============================================================================
+\section{Árboles de Decisión (CART) y Reglas de Ruteo Clínico}
+
+De forma complementaria a la frontera lineal de la Regresión Logística, el clasificador \textbf{Decision Tree (CART)} particiona jerárquicamente el espacio de variables clínicas mediante reglas booleanas ortogonales de la forma $x_i \le \tau$. En cada nodo $t$, el algoritmo selecciona el atributo $i$ y el umbral de corte $\tau$ que minimizan la \textbf{Impureza de Gini}:
+\begin{equation}
+    G(t) = 1 - \sum_{k \in \{0, 1\}} p(k \mid t)^2 = 2\,p(1 \mid t)\big(1 - p(1 \mid t)\big)
+\end{equation}
+donde $p(k \mid t)$ representa la proporción de pacientes pertenecientes a la clase $k$ en el nodo $t$.
+
+En la Figura~\ref{fig:arbol_cart} se presenta el diagrama de ruteo exportado directamente sobre las unidades clínicas reales del conjunto de datos UCI con profundidad acotada ($\text{max\_depth} = 3$), permitiendo auditar visualmente cada trayectoria diagnóstica desde el nodo raíz hasta las hojas de decisión.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{static/arbol_decision_clinico.png}
+    \caption{Árbol de Ruteo Clínico (CART, profundidad máxima $= 3$) entrenado sobre el dataset UCI Cervical Cancer. Los nodos en tonos azules identifican trayectorias de Alto Riesgo (mayor proporción de Biopsia Positiva) y los nodos en tonos naranjas corresponden a subgrupos de Bajo Riesgo.}
+    \label{fig:arbol_cart}
+\end{figure}
+
+\end{document}

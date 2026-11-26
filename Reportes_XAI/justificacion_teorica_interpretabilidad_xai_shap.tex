@@ -1,0 +1,265 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{float}
+
+\geometry{
+    a4paper,
+    top=2.4cm,
+    bottom=2.4cm,
+    left=2.2cm,
+    right=2.2cm,
+    headheight=15pt
+}
+
+% Paleta de colores académica
+\definecolor{navyblue}{HTML}{0F172A}
+\definecolor{accentblue}{HTML}{1D4ED8}
+\definecolor{slate}{HTML}{334155}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accentblue,
+    urlcolor=accentblue,
+    citecolor=accentblue,
+    pdftitle={Justificación Teórica: Interpretabilidad Intrínseca vs. Explicabilidad Post-Hoc (XAI) y SHAP},
+    pdfauthor={OncoPredict AI - Investigación en Inteligencia Artificial Biomédica}
+}
+
+% Formato de secciones
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{navyblue}}{\thesection.}{0.6em}{}[\titlerule]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{accentblue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{slate}}{\thesubsubsection}{0.6em}{}
+
+% Encabezados y pies de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{slate}{\textbf{OncoPredict AI} $|$ Interpretabilidad Intrínseca vs.\ Explicabilidad \textit{Post-Hoc}}}
+\fancyhead[R]{\small\textcolor{slate}{Cribado Oncológico}}
+\fancyfoot[C]{\small\textcolor{slate}{Página \thepage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\setlength{\parskip}{0.55em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==============================================================================
+% TÍTULO Y RESUMEN CIENTÍFICO
+% ==============================================================================
+\begin{center}
+    {\LARGE\bfseries\color{navyblue} Fundamentación Teórica: Interpretabilidad Intrínseca frente a Explicabilidad \textit{Post-Hoc} (XAI) en Inteligencia Artificial Aplicada a la Salud}\\[0.5em]
+    {\large\bfseries\color{accentblue} Contraste Estructural entre Cajas Blancas y Ensambles de Árboles, y Formulación Axiomática de Valores de Shapley (SHAP) a Nivel de Paciente Individual}\\[0.7em]
+    {\normalsize\color{slate} Documento de Investigación Científica --- Proyecto \textbf{OncoPredict AI}}
+\end{center}
+\vspace{0.2cm}
+\hrule height 1pt
+\vspace{0.35cm}
+
+\textbf{Resumen (\textit{Abstract}).} En los Sistemas de Soporte a la Decisión Clínica (\textit{Clinical Decision Support Systems}, CDSS) orientados al diagnóstico oncológico, la capacidad predictiva debe coexistir con la auditabilidad médica. Este documento desarrolla la justificación teórica que distingue dos paradigmas fundamentales en el aprendizaje automático biomédico: la \textbf{Interpretabilidad Intrínseca (\textit{Ante-Hoc})} y la \textbf{Explicabilidad \textit{Post-Hoc} (\textit{Explainable AI}, XAI)}. Primero, se formaliza por qué clasificadores como la Regresión Logística y los Árboles de Decisión someros operan como \textit{cajas blancas} gracias a su simulabilidad, descomponibilidad y sensibilidad constante o jerárquica. Segundo, se demuestra matemáticamente por qué los ensambles de árboles (\textit{Random Forest} y \textit{XGBoost}) pierden transparencia estructural al fragmentar el espacio clínico $\mathbb{R}^d$ en miles de regiones poliedrales no lineales, haciendo insuficientes las métricas heurísticas globales (como la impureza de Gini) y exigiendo métodos \textit{post-hoc} como LIME o SHAP. Finalmente, se desarrolla el aparato matemático completo de \textbf{SHAP (\textit{SHapley Additive exPlanations})} desde la Teoría de Juegos Cooperativos para cuantificar la contribución exacta $\phi_i(f, \mathbf{x})$ de cada factor de riesgo en un paciente individual.
+
+% ==============================================================================
+% SECCIÓN 1
+% ==============================================================================
+\section{Distinción Epistemológica: Interpretabilidad Intrínseca vs.\ Explicabilidad \textit{Post-Hoc}}
+
+En el despliegue de modelos de Aprendizaje Automático (\textit{Machine Learning}, ML) en escenarios clínicos de alto impacto (\textit{high-stakes decision-making}), tales como el cribado de cáncer cervicouterino, las métricas estadísticas agregadas (AUC-ROC, Sensibilidad, Especificidad) resultan insuficientes para certificar la confiabilidad diagnóstica de un algoritmo. En la práctica médica, la opacidad algorítmica impide: (i) verificar que el modelo base sus decisiones en relaciones fisiopatológicas válidas y no en artefactos estadísticos o variables de confusión (\textit{confounders}), (ii) auditar posibles sesgos demográficos en subpoblaciones vulnerables y (iii) fundamentar la responsabilidad médico-legal ante una indicación invasiva como la colposcopía o la biopsia.
+
+Siguiendo la literatura canónica en transparencia algorítmica (Lipton, 2018; Rudin, 2019; Lundberg \& Lee, 2017), es indispensable distinguir rigurosamente entre la \textbf{Interpretabilidad Intrínseca} y la \textbf{Explicabilidad \textit{Post-Hoc} (XAI)}:
+
+\subsection{Interpretabilidad Intrínseca (\textit{White-Box} / \textit{Ante-Hoc})}
+Un modelo posee \textbf{interpretabilidad intrínseca} cuando su familia funcional $\mathcal{F}$ está restringida \textit{a priori} mediante condiciones estructurales de linealidad, aditividad, monotonía o parsimonia lógica, de manera que el clínico humano puede inspeccionar directamente el mapeo $\mathbf{x} \mapsto f(\mathbf{x})$ sin necesidad de aproximaciones externas. En términos formales, el modelo explicativo $g$ es idéntico al modelo predictivo original ($g \equiv f$), garantizando una \textbf{fidelidad estructural del $100\%$}.
+
+De acuerdo con la taxonomía formal de Lipton (2018), una caja blanca cumple tres niveles de transparencia:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Simulabilidad (\textit{Simulatability}):} Un especialista humano puede tomar las variables clínicas del paciente $\mathbf{x} \in \mathbb{R}^d$ y ejecutar mentalmente o en papel la totalidad de las operaciones del modelo en un número reducido de pasos.
+    \item \textbf{Descomponibilidad (\textit{Decomposability}):} Cada componente interno del modelo (cada coordenada de entrada $x_i$, cada parámetro $w_i$ o cada umbral booleano $\tau$) posee una interpretación clínica autónoma e intuitiva.
+    \item \textbf{Transparencia Algorítmica:} La geometría de la frontera de decisión (ej.\ un único hiperplano afín o una partición ortogonal recursiva) y la convergencia del optimizador hacia una solución única son matemáticamente transparentes.
+\end{enumerate}
+
+\subsection{Explicabilidad \textit{Post-Hoc} (\textit{Black-Box} + XAI)}
+Por el contrario, la \textbf{Explicabilidad \textit{Post-Hoc} (XAI)} se aplica sobre modelos cuya complejidad arquitectónica no ha sido restringida a la capacidad cognitiva humana, con el objetivo de capturar interacciones no lineales de alto orden y maximizar el poder discriminativo. Dado que la función predictiva entrenada $f: \mathbb{R}^d \to \mathbb{R}$ actúa como una \textit{caja negra} analíticamente inabarcable a simple vista, las técnicas XAI construyen \textit{a posteriori} (después del entrenamiento) un metamodelo explicativo interpretable $g \in \mathcal{G}$ que aproxima o descompone el comportamiento de $f$ en la vecindad local de un paciente específico $\mathbf{x}$:
+\begin{equation}
+    g(\mathbf{x}') \approx f(\mathbf{x}'), \quad \text{para todo } \mathbf{x}' \text{ en el entorno local de } \mathbf{x}
+\end{equation}
+
+En síntesis: mientras que la interpretabilidad intrínseca expone el \textit{mecanismo interno exacto} de cálculo del clasificador, la explicabilidad \textit{post-hoc} cuantifica la \textit{atribución causal local} de las variables de entrada sobre la salida emitida por un predictor complejo.
+
+\begin{table}[H]
+\centering
+\caption{Comparativa epistemológica y matemática entre Interpretabilidad Intrínseca y Explicabilidad \textit{Post-Hoc}.}
+\label{tab:paradigmas}
+\vspace{0.2cm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Dimensión Analítica} & \textbf{Interpretabilidad Intrínseca (\textit{Ante-Hoc})} & \textbf{Explicabilidad \textit{Post-Hoc} (XAI)} \\
+\midrule
+\textbf{Momento de intervención} & Durante el diseño de la arquitectura ($\mathcal{F}$ restringida) & Posterior al entrenamiento del modelo complejo $f$ \\
+\textbf{Relación entre explicación y modelo} & Identidad funcional exacta ($g(\mathbf{x}) \equiv f(\mathbf{x})$) & Aproximación o descomposición local ($g(\mathbf{x}') \approx f(\mathbf{x}')$) \\
+\textbf{Fidelidad al cómputo interno} & Absoluta ($100\%$ por construcción) & Depende del método (heurística en LIME; exacta en SHAP) \\
+\textbf{Capacidad de modelar no linealidades} & Limitada (hiperplanos o reglas de baja profundidad) & Muy alta (interacciones de orden superior y no linealidad) \\
+\textbf{Arquetipos algorítmicos} & Regresión Logística, Árbol de Decisión somero (CART) & \textit{Random Forest}, \textit{XGBoost}, SVM-RBF, Redes Profundas \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ==============================================================================
+% SECCIÓN 2
+% ==============================================================================
+\section{Contraste Estructural: Cajas Blancas frente a Ensambles de Árboles}
+
+La transición desde los modelos intrínsecamente interpretables hacia los métodos de ensamble ilustra el clásico compromiso entre interpretabilidad y capacidad representacional (\textit{accuracy--interpretability trade-off}).
+
+\subsection{Por qué la Regresión Logística y los Árboles de Decisión son ``Cajas Blancas''}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Linealidad y Sensibilidad Constante en la Regresión Logística:}
+    En la Regresión Logística, el logaritmo de la razón de momios (\textit{log-odds}) se expresa como una suma estrictamente separable de los atributos clínicos estandarizados:
+    \begin{equation}
+        \eta(\mathbf{x}) = \ln\left(\frac{\hat{p}}{1 - \hat{p}}\right) = b + \sum_{i=1}^{d} w_i x_i
+    \end{equation}
+    Si evaluamos el gradiente local del \textit{log-odds} respecto a cualquier variable clínica $x_i$ en un paciente arbitrario $\mathbf{x} \in \mathbb{R}^d$:
+    \begin{equation}
+        \frac{\partial \eta(\mathbf{x})}{\partial x_i} = w_i = \text{constante}, \quad \forall \mathbf{x} \in \mathbb{R}^d
+    \end{equation}
+    Esta identidad demuestra matemáticamente su carácter de caja blanca: \textbf{la tasa de cambio local es idéntica al peso global en todo el dominio clínico}. La contribución individual del atributo $i$ para alejar a la paciente del riesgo promedio $\boldsymbol{\mu}$ viene dada de forma cerrada e invariable por $w_i(x_i - \mu_i)$, sin depender del valor que tomen las otras $d-1$ variables.
+    \item \textbf{Traza Lógica Unívoca en un Árbol de Decisión (CART):}
+    En un árbol de decisión individual de profundidad acotada ($D \le 4$), el espacio $\mathbb{R}^d$ se particiona en hojas disjuntas $\{R_1, \dots, R_M\}$. Para cualquier paciente $\mathbf{x}$, se activa una única ruta desde la raíz hasta una hoja terminal $\ell$, equivalente a una conjunción booleana explícita:
+    \begin{equation}
+        \mathbf{x} \in R_\ell \iff \bigwedge_{m \in \text{ruta}(\ell)} \big(x_{i_m} \lessgtr \tau_m\big)
+    \end{equation}
+    El médico puede auditar el dictamen siguiendo visualmente las $3$ o $4$ preguntas clínicas respondidas a lo largo de la rama activa.
+\end{enumerate}
+
+\subsection{Por qué \textit{Random Forest} y \textit{XGBoost} requieren Técnicas de XAI}
+
+Cuando se combinan múltiples árboles de decisión —ya sea mediante agregación paralela por \textit{Bagging} en \textbf{Random Forest} ($B = 100$ árboles profundos) o mediante adición secuencial de residuos de segundo orden en \textbf{XGBoost} ($K$ árboles)— la función de predicción toma la forma de una superposición de funciones escalonadas multivariantes:
+\begin{equation}
+    f_{\text{ensamble}}(\mathbf{x}) = \sum_{k=1}^{K} \sum_{m=1}^{T_k} w_{k,m} \, \mathbb{I}\left(\mathbf{x} \in R_{k,m}\right)
+    \label{eq:ensemble}
+\end{equation}
+
+Esta formulación convierte al ensamble en una \textbf{caja negra funcional} por tres razones estructurales:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Explosión combinatoria de regiones poliedrales:} Una paciente individual $\mathbf{x}$ cae simultáneamente en $K$ hojas distintas pertenecientes a $K$ árboles diferentes, cada una definida por subconjuntos distintos de variables y umbrales. La intersección de las particiones de $100$ árboles induce una teselación hiperpoliedral de miles de micro-regiones en $\mathbb{R}^{32}$ que no puede representarse mediante un diagrama de flujo único ni resumirse en un vector de pesos constante.
+    \item \textbf{Acoplamiento de interacciones de orden superior:} En un árbol de profundidad $D$, el efecto de una variable clínica $x_i$ está condicionado por las $D-1$ variables que la preceden en la misma rama. Al sumar centenares de árboles, la contribución marginal de $x_i$ varía no linealmente de una paciente a otra según su contexto clínico completo.
+    \item \textbf{Limitaciones críticas de las métricas globales nativas (Impureza de Gini / MDI):} Tradicionalmente, los ensambles reportan la importancia de variables mediante la Disminución Media de Impureza (\textit{Mean Decrease in Impurity}, MDI), que suma las reducciones del índice de Gini $\Delta G(t)$ ponderadas por la proporción de muestras en cada nodo donde participa la variable $i$. Sin embargo, como demostraron Lundberg et al.\ (2020), la métrica MDI presenta tres deficiencias severas para la clínica:
+    \begin{enumerate}
+        \item \textit{Incapacidad de atribución local:} Describe qué variables fueron útiles en promedio para construir el bosque sobre toda la cohorte, pero no puede explicar qué variables determinaron el dictamen de \textbf{una paciente específica}.
+        \item \textit{Ausencia de direccionalidad:} El índice MDI es estrictamente no negativo ($\text{MDI}_i \ge 0$), por lo que no distingue si el valor de una variable aumentó o redujo el riesgo en un caso concreto.
+        \item \textit{Inconsistencia y sesgo de cardinalidad:} Favorece sistemáticamente a variables continuas con muchos puntos de corte posibles (ej.\ \texttt{Age} o \texttt{Hormonal Contraceptives (years)}) en detrimento de variables binarias críticas de baja prevalencia (ej.\ \texttt{Dx:CIN} o \texttt{STDs:HIV}).
+    \end{enumerate}
+\end{itemize}
+
+Por ello, para extraer las contribuciones de las variables en \textit{Random Forest} o \textit{XGBoost} se requiere acudir a algoritmos de XAI local como \textbf{LIME} (\textit{Local Interpretable Model-agnostic Explanations}, Ribeiro et al., 2016) —que ajusta un metamodelo lineal esparcido $g(\mathbf{z}') = \sum_i \beta_i z'_i$ muestreando perturbaciones sintéticas alrededor de la paciente ponderadas por un kernel de proximidad $\pi_{\mathbf{x}}$— o \textbf{SHAP}, que ofrece garantías matemáticas exactas basadas en teoría de juegos.
+
+% ==============================================================================
+% SECCIÓN 3
+% ==============================================================================
+\section{Formulación Matemática de SHAP a Nivel de Paciente Individual}
+
+\textbf{SHAP (\textit{SHapley Additive exPlanations})}, formulado por Lundberg \& Lee (2017), unifica los métodos de atribución aditiva de características aplicando los \textbf{Valores de Shapley} de la Teoría de Juegos Cooperativos (Shapley, 1953) para descomponer la predicción $f(\mathbf{x})$ de cualquier modelo complejo en las contribuciones individuales exactas de las características clínicas del paciente.
+
+\subsection{El Diagnóstico Individual como un Juego Cooperativo de Coaliciones}
+Sea $F = \{1, 2, \dots, d\}$ el conjunto finito de las $d = 32$ variables clínicas del modelo y sea $\mathbf{x} = [x_1, x_2, \dots, x_d]^\top \in \mathbb{R}^d$ el vector de valores clínicos observados en una paciente específica:
+\begin{itemize}[leftmargin=1.5em]
+    \item Los \textbf{jugadores} del juego cooperativo son los $d$ valores de las características clínicas de la paciente.
+    \item Una \textbf{coalición} $S \subseteq F$ representa un subconjunto de características clínicas cuyos valores reales $\mathbf{x}_S$ son conocidos para el modelo, mientras que las características fuera de la coalición ($F \setminus S$) se tratan como desconocidas.
+    \item La \textbf{función característica de valor} $v_f(S)$ define la predicción esperada del modelo $f$ cuando únicamente se condicionan las variables pertenecientes a la coalición $S$, marginalizando sobre la distribución de las variables restantes $F \setminus S$:
+    \begin{equation}
+        v_f(S) = \mathbb{E}\left[ f(\mathbf{X}) \;\middle|\; \mathbf{X}_S = \mathbf{x}_S \right] = \int_{\mathbb{R}^{d-|S|}} f\left(\mathbf{x}_S, \mathbf{X}_{F \setminus S}\right) d\mathbb{P}\left(\mathbf{X}_{F \setminus S} \mid \mathbf{X}_S = \mathbf{x}_S\right)
+        \label{eq:value_func}
+    \end{equation}
+\end{itemize}
+En los casos extremos: si no se conoce ninguna característica de la paciente ($S = \emptyset$), la función de valor devuelve el \textbf{riesgo basal esperado en la población}, $v_f(\emptyset) = \phi_0 = \mathbb{E}[f(\mathbf{X})]$; si se conocen las $d$ características de la paciente ($S = F$), devuelve la \textbf{predicción exacta del modelo para dicha paciente}, $v_f(F) = f(\mathbf{x})$.
+
+\subsection{Ecuación de los Valores de Shapley ($\phi_i(f, \mathbf{x})$)}
+Para cuantificar cuánto aporta específicamente la variable clínica $i \in F$ (por ejemplo, la edad de la paciente o su antecedente de VPH) al diagnóstico $f(\mathbf{x})$, se mide su \textbf{contribución marginal} $\Delta_i(S)$ al incorporarse a una coalición preexistente $S \subseteq F \setminus \{i\}$:
+\begin{equation}
+    \Delta_i(S) = v_f\big(S \cup \{i\}\big) - v_f(S) = \mathbb{E}\left[ f(\mathbf{X}) \;\middle|\; \mathbf{X}_{S \cup \{i\}} = \mathbf{x}_{S \cup \{i\}} \right] - \mathbb{E}\left[ f(\mathbf{X}) \;\middle|\; \mathbf{X}_S = \mathbf{x}_S \right]
+\end{equation}
+
+Dado que en modelos con interacciones no lineales (\textit{Random Forest}, \textit{XGBoost}) la contribución $\Delta_i(S)$ depende de qué otras variables estén ya presentes en $S$, el \textbf{valor SHAP} $\phi_i(f, \mathbf{x})$ promedia dichas diferencias marginales sobre todas las $2^{d-1}$ coaliciones posibles $S \subseteq F \setminus \{i\}$, ponderando cada coalición por su probabilidad combinatoria de formación:
+\begin{equation}
+    \boxed{
+    \phi_i(f, \mathbf{x}) = \sum_{S \subseteq F \setminus \{i\}} \frac{|S|! \, \big(d - |S| - 1\big)!}{d!} \Big[ v_f\big(S \cup \{i\}\big) - v_f(S) \Big]
+    }
+    \label{eq:shapley}
+\end{equation}
+
+\subsubsection*{Significado del Factor Combinatorio $\frac{|S|!(d - |S| - 1)!}{d!}$:}
+Si las $d$ variables clínicas de la paciente se revelan secuencialmente al clasificador siguiendo uno de los $d!$ órdenes posibles (permutaciones), para que la variable $i$ encuentre exactamente al conjunto $S$ al momento de su ingreso:
+\begin{itemize}[leftmargin=1.5em]
+    \item Las $|S|$ variables previas pueden haberse ordenado de $|S|!$ maneras distintas.
+    \item Las $(d - |S| - 1)$ variables posteriores pueden ordenarse de $(d - |S| - 1)!$ maneras distintas.
+    \item Al dividir el producto $|S|!(d - |S| - 1)!$ entre el número total de permutaciones $d!$, se obtiene el peso exacto que garantiza que todas las cardinalidades de interacción ($|S| \in \{0, 1, \dots, d-1\}$) tengan idéntica representación probabilística.
+\end{itemize}
+
+\subsection{Descomposición Aditiva Local y Propiedades Axiomáticas}
+El resultado fundamental de SHAP establece que, para cada paciente individual $\mathbf{x}$, la suma algebraica de los impactos $\phi_i(f, \mathbf{x})$ reconstruye de forma exacta la predicción original del modelo complejo a partir de la línea base poblacional $\phi_0 = \mathbb{E}[f(\mathbf{X})]$:
+\begin{equation}
+    f(\mathbf{x}) = \phi_0 + \sum_{i=1}^{d} \phi_i(f, \mathbf{x})
+    \label{eq:additive_shap}
+\end{equation}
+
+Por el Teorema de Unicidad de Shapley y Lundberg \& Lee (2017), la ecuación~\eqref{eq:shapley} constituye la \textbf{única} medida de atribución de características que cumple simultáneamente los cuatro axiomas fundamentales requeridos para la auditoría clínica:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Axioma de Eficiencia (Precisión Local):} La suma de las atribuciones de las $d$ variables explica el $100\%$ de la desviación entre la predicción individual de la paciente y el promedio poblacional: $\sum_{i=1}^d \phi_i(f, \mathbf{x}) = f(\mathbf{x}) - \phi_0$.
+    \item \textbf{Axioma de Jugador Nulo (\textit{Missingness} / \textit{Dummy}):} Si la variable clínica $i$ no altera el valor esperado bajo ninguna coalición ($v_f(S \cup \{i\}) = v_f(S)$ para todo $S$), su impacto asignado es estrictamente cero: $\phi_i(f, \mathbf{x}) = 0$.
+    \item \textbf{Axioma de Simetría:} Si dos atributos clínicos $i$ y $j$ contribuyen de forma idéntica a todas las coaliciones posibles, reciben idéntica atribución: $\phi_i(f, \mathbf{x}) = \phi_j(f, \mathbf{x})$.
+    \item \textbf{Axioma de Consistencia (Monotonía):} Si un modelo se actualiza de $f$ a $f'$ de modo que el aporte marginal de la variable $i$ aumenta o se mantiene igual en todas las coaliciones ($v_{f'}(S \cup \{i\}) - v_{f'}(S) \ge v_f(S \cup \{i\}) - v_f(S)$), entonces su importancia atribuida nunca disminuye: $\phi_i(f', \mathbf{x}) \ge \phi_i(f, \mathbf{x})$.
+\end{enumerate}
+
+En \textbf{OncoPredict AI}, el cálculo sobre el clasificador \textit{XGBoost} se ejecuta mediante el algoritmo \textbf{TreeSHAP} (Lundberg et al., 2020), el cual propaga recursivamente las proporciones de cobertura de cada nodo para evaluar exactamente la ecuación~\eqref{eq:shapley} en tiempo polinómico $\mathcal{O}(T L D^2)$ en lugar de exponencial $\mathcal{O}(2^d)$. Asimismo, al promediar los valores absolutos sobre la cohorte de pacientes, $I_i = \frac{1}{N}\sum_{j=1}^N |\phi_i(f, \mathbf{x}^{(j)})|$, se obtiene una jerarquía global de factores de riesgo consistente y libre del sesgo de impureza de Gini (Figura~\ref{fig:shap_vs_gini}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figura1_importancia_atributos.png}
+    \caption{Contraste empírico en \textbf{OncoPredict AI} (Dataset UCI): (A) Atribución exacta \textit{Post-Hoc} mediante \textbf{TreeSHAP} sobre \textit{XGBoost} ($\frac{1}{N}\sum |\phi_i|$ en escala \textit{log-odds}) frente a (B) Importancia heurística global por reducción media de Impureza de Gini en \textit{Random Forest}.}
+    \label{fig:shap_vs_gini}
+\end{figure}
+
+% ==============================================================================
+% REFERENCIAS BIBLIOGRÁFICAS
+% ==============================================================================
+\begin{thebibliography}{9}
+
+\bibitem{rudin2019}
+Rudin, C. (2019). Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead. \textit{Nature Machine Intelligence}, 1(5), 206--215.
+
+\bibitem{lundberg2017}
+Lundberg, S. M., \& Lee, S. I. (2017). A unified approach to interpreting model predictions. \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30, 4765--4774.
+
+\bibitem{lundberg2020}
+Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., \dots \& Lee, S. I. (2020). From local explanations to global understanding with explainable AI for trees. \textit{Nature Machine Intelligence}, 2(1), 56--67.
+
+\bibitem{lipton2018}
+Lipton, Z. C. (2018). The mythos of model interpretability: In machine learning, the concept of interpretability is both important and slippery. \textit{Queue}, 16(3), 31--57.
+
+\bibitem{ribeiro2016}
+Ribeiro, M. T., Singh, S., \& Guestrin, C. (2016). ``Why should I trust you?'': Explaining the predictions of any classifier. \textit{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, 1135--1144.
+
+\bibitem{shapley1953}
+Shapley, L. S. (1953). A value for $n$-person games. \textit{Contributions to the Theory of Games}, 2(28), 307--317.
+
+\end{thebibliography}
+
+\end{document}

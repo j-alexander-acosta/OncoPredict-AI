@@ -18,63 +18,61 @@ class ScoreCAM:
             self.activations = output
         self.hook = self.target_layer.register_forward_hook(hook_fn)
 
-    def generate(self, input_tensor, target_class=None):
+    def generate(self, input_tensor, target_class=None, batch_size=32):
         """
-        Genera el mapa de calor Score-CAM.
+        Genera el mapa de calor Score-CAM (Wang et al., 2020) usando evaluación
+        en lotes (mini-batches) sobre las activaciones reales del modelo.
         input_tensor: Tensor de imagen (1, C, H, W) preprocesado.
         """
         device = input_tensor.device
         b, c, h, w = input_tensor.size()
-        
+
         # 1. Forward pass inicial para obtener las activaciones y la clase predicha
         with torch.no_grad():
             logits = self.model(input_tensor)
             if target_class is None:
                 target_class = logits.argmax(dim=1).item()
-        
-        activations = self.activations # (1, num_channels, H_map, W_map)
+
+        activations = self.activations  # (1, num_channels, H_map, W_map)
         num_channels = activations.size(1)
-        
-        # 2. Upsample de las activaciones a la resolución original (224x224)
-        # Interpolación bilineal para mantener bordes suaves.
+
+        # 2. Upsample de las activaciones a la resolución de entrada (H, W)
         upsampled_activations = F.interpolate(
             activations, size=(h, w), mode='bilinear', align_corners=False
-        )
-        
-        score_saliency_map = torch.zeros((1, 1, h, w), device=device)
-        
-        # 3. Fase de Evaluación (Score): Máscara por cada canal
-        with torch.no_grad():
-            for i in range(num_channels):
-                saliency_map = upsampled_activations[:, i:i+1, :, :]
-                
-                # Normalización Min-Max para escalar la máscara entre [0, 1]
-                min_val = saliency_map.min()
-                max_val = saliency_map.max()
-                if max_val - min_val > 1e-7:
-                    norm_saliency_map = (saliency_map - min_val) / (max_val - min_val)
-                else:
-                    norm_saliency_map = saliency_map
-                
-                # Proyectar máscara sobre la imagen original (Element-wise multiplication)
-                masked_input = input_tensor * norm_saliency_map
-                
-                # Forward pass de la imagen enmascarada
-                masked_logits = self.model(masked_input)
-                # Softmax para obtener la probabilidad de la clase objetivo
-                score = F.softmax(masked_logits, dim=1)[0, target_class]
-                
-                # 4. Combinación Lineal: Activación ponderada por el "score" de confianza
-                score_saliency_map += score * saliency_map
+        )  # (1, C_act, H, W)
 
-        # 5. Aplicar ReLU final (solo nos interesan características positivas para la clase)
+        # Normalización Min-Max por canal en paralelo
+        act_flat = upsampled_activations.view(num_channels, -1)
+        min_vals = act_flat.min(dim=1, keepdim=True)[0].view(num_channels, 1, 1)
+        max_vals = act_flat.max(dim=1, keepdim=True)[0].view(num_channels, 1, 1)
+        denom = max_vals - min_vals
+        norm_masks = torch.where(
+            denom > 1e-7,
+            (upsampled_activations.squeeze(0) - min_vals) / (denom + 1e-7),
+            torch.zeros_like(upsampled_activations.squeeze(0)),
+        )  # (C_act, H, W)
+
+        # 3. Fase de Evaluación (Score) por lotes para acelerar sin alterar el resultado
+        scores = torch.zeros(num_channels, device=device)
+        with torch.no_grad():
+            for start in range(0, num_channels, batch_size):
+                end = min(start + batch_size, num_channels)
+                masks_batch = norm_masks[start:end].unsqueeze(1)  # (B_m, 1, H, W)
+                masked_inputs = input_tensor * masks_batch        # (B_m, C, H, W)
+                masked_logits = self.model(masked_inputs)
+                probs = F.softmax(masked_logits, dim=1)[:, target_class]
+                scores[start:end] = probs
+
+        # 4. Combinación lineal ponderada por el score de cada canal + ReLU
+        weights = scores.view(1, num_channels, 1, 1)
+        score_saliency_map = (weights * upsampled_activations).sum(dim=1, keepdim=True)
         score_saliency_map = F.relu(score_saliency_map)
-        
-        # Normalización final del mapa de calor resultante
+
+        # 5. Normalización final [0, 1]
         min_val = score_saliency_map.min()
         max_val = score_saliency_map.max()
         score_saliency_map = (score_saliency_map - min_val) / (max_val - min_val + 1e-7)
-        
+
         return score_saliency_map.squeeze().cpu().numpy()
 
     def remove_hook(self):
