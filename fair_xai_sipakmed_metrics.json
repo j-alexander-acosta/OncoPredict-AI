@@ -19,11 +19,11 @@
     },
     {
       "model": "ResNet50",
-      "n_images": 10,
-      "gradcam_deletion_auc_mean": 0.7024,
-      "gradcam_deletion_auc_std": 0.1687,
-      "scorecam_deletion_auc_mean": 0.6886,
-      "scorecam_deletion_auc_std": 0.1704
+      "n_images": 5,
+      "gradcam_deletion_auc_mean": 0.6447,
+      "gradcam_deletion_auc_std": 0.1807,
+      "scorecam_deletion_auc_mean": 0.6161,
+      "scorecam_deletion_auc_std": 0.184
     },
     {
       "model": "EfficientNet_B0",

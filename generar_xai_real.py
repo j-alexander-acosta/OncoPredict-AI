@@ -126,7 +126,7 @@ def generate_figures_and_xai():
 
         del_grad_list = []
         del_score_list = []
-        subset = eval_subset_10 if arch == best_arch else eval_subset_5
+        subset = eval_subset_5
 
         arch_tf = get_eval_transform(arch)
         for img_path, true_lbl in subset:
@@ -249,7 +249,7 @@ def generate_figures_and_xai():
     score_cam.remove_hook()
 
     plt.suptitle(
-        f"Figura 2: Explicabilidad Visual Real (Grad-CAM y Score-CAM) desde {best_arch} en SIPaKMeD (Test)",
+        f"Explicabilidad Visual Real (Grad-CAM y Score-CAM) desde {best_arch} en SIPaKMeD (Test)",
         fontsize=12.5, fontweight="bold", y=1.01
     )
     plt.tight_layout()
@@ -304,7 +304,7 @@ def generate_figures_and_xai():
     axes[1].grid(True, linestyle="--", alpha=0.5)
 
     plt.suptitle(
-        "Figura 4: Comparación Controlada de Arquitecturas CNN en SIPaKMeD (CROPPED, 5 Clases)",
+        "Comparación Controlada de Arquitecturas CNN en SIPaKMeD (CROPPED, 5 Clases)",
         fontsize=12.5, fontweight="bold", y=1.02
     )
     plt.tight_layout()
@@ -336,7 +336,7 @@ def generate_figures_and_xai():
     ax.set_xlabel("Clase Predicha", fontsize=11, fontweight="bold")
     ax.set_ylabel("Clase Real", fontsize=11, fontweight="bold")
     ax.set_title(
-        f"Figura 5: Matriz de Confusión de {best_arch} en SIPaKMeD (Test, n=608 | Acc={best_res['accuracy']:.2f}%)",
+        f"Matriz de Confusión de {best_arch} en SIPaKMeD (Test, n=608 | Acc={best_res['accuracy']:.2f}%)",
         fontsize=11.5, fontweight="bold", pad=12
     )
     plt.tight_layout()

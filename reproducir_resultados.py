@@ -319,7 +319,7 @@ def phase_4_generate_figures(base_dir, models, X_train, feature_names, roc_curve
     axes[1].set_title('(B) Importancia Relativa de Atributos (Random Forest)\n[Reducción Media de Impureza de Gini]', fontsize=11, fontweight='bold')
     axes[1].grid(axis='x', linestyle='--', alpha=0.7)
     
-    plt.suptitle('Figura 1: Atribución Global de Factores de Riesgo Clínicos (SHAP en XGBoost vs. Gini en Random Forest)', fontsize=12.5, fontweight='bold', y=1.02)
+    plt.suptitle('Atribución Global de Factores de Riesgo Clínicos (SHAP en XGBoost vs. Gini en Random Forest)', fontsize=12.5, fontweight='bold', y=1.02)
     plt.tight_layout()
     plt.savefig(fig1_path, dpi=300, bbox_inches='tight')
     plt.close()
@@ -331,8 +331,8 @@ def phase_4_generate_figures(base_dir, models, X_train, feature_names, roc_curve
     # -------------------------------------------------------------------------
     fair_json = os.path.join(base_dir, 'fair_cnn_sipakmed_results.json')
     if os.path.exists(fair_json):
-        from generar_xai_real import generate_figures_and_xai
-        generate_figures_and_xai()
+        import subprocess
+        subprocess.run([sys.executable, os.path.join(base_dir, 'generar_xai_real.py')], check=True)
     else:
         print("[!] Advertencia: Ejecute primero entrenamiento_justo_cnn_sipakmed.py para generar la Figura 2 real (Score-CAM/Grad-CAM) y las Figuras 4 y 5.")
         
@@ -371,7 +371,7 @@ def phase_4_generate_figures(base_dir, models, X_train, feature_names, roc_curve
     plt.ylim([0.0, 1.05])
     plt.xlabel('Tasa de Falsos Positivos (1 - Especificidad)', fontsize=11, fontweight='bold')
     plt.ylabel('Tasa de Verdaderos Positivos (Sensibilidad / Recall)', fontsize=11, fontweight='bold')
-    plt.title('Figura 3: Curvas ROC Comparativas en Conjunto de Prueba (15% Estratificado)', fontsize=12, fontweight='bold', pad=12)
+    plt.title('Curvas ROC Comparativas en Conjunto de Prueba (15% Estratificado)', fontsize=12, fontweight='bold', pad=12)
     plt.legend(loc="lower right", fontsize=9, framealpha=0.9)
     plt.grid(True, linestyle='--', alpha=0.5)
     plt.tight_layout()
