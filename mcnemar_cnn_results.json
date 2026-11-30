@@ -1,0 +1,168 @@
+{
+  "n_test": 608,
+  "seed": 42,
+  "wilson_ci95": [
+    {
+      "model": "ResNet50",
+      "correct": 593,
+      "errors": 15,
+      "n_test": 608,
+      "accuracy_pct": 97.53,
+      "ci95_low_pct": 95.97,
+      "ci95_high_pct": 98.5,
+      "half_width_pct": 1.26
+    },
+    {
+      "model": "InceptionV3",
+      "correct": 592,
+      "errors": 16,
+      "n_test": 608,
+      "accuracy_pct": 97.37,
+      "ci95_low_pct": 95.77,
+      "ci95_high_pct": 98.37,
+      "half_width_pct": 1.3
+    },
+    {
+      "model": "EfficientNet_B0",
+      "correct": 591,
+      "errors": 17,
+      "n_test": 608,
+      "accuracy_pct": 97.2,
+      "ci95_low_pct": 95.57,
+      "ci95_high_pct": 98.25,
+      "half_width_pct": 1.34
+    },
+    {
+      "model": "AlexNet",
+      "correct": 588,
+      "errors": 20,
+      "n_test": 608,
+      "accuracy_pct": 96.71,
+      "ci95_low_pct": 94.97,
+      "ci95_high_pct": 97.86,
+      "half_width_pct": 1.44
+    },
+    {
+      "model": "MobileNetV2",
+      "correct": 586,
+      "errors": 22,
+      "n_test": 608,
+      "accuracy_pct": 96.38,
+      "ci95_low_pct": 94.58,
+      "ci95_high_pct": 97.6,
+      "half_width_pct": 1.51
+    }
+  ],
+  "mcnemar_pairwise": [
+    {
+      "model_a": "ResNet50",
+      "model_b": "InceptionV3",
+      "a_right_b_wrong": 6,
+      "a_wrong_b_right": 5,
+      "discordant_total": 11,
+      "diff_images": 1,
+      "p_value_exact": 1.0,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "ResNet50",
+      "model_b": "EfficientNet_B0",
+      "a_right_b_wrong": 9,
+      "a_wrong_b_right": 7,
+      "discordant_total": 16,
+      "diff_images": 2,
+      "p_value_exact": 0.8036,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "ResNet50",
+      "model_b": "AlexNet",
+      "a_right_b_wrong": 14,
+      "a_wrong_b_right": 9,
+      "discordant_total": 23,
+      "diff_images": 5,
+      "p_value_exact": 0.4049,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "ResNet50",
+      "model_b": "MobileNetV2",
+      "a_right_b_wrong": 14,
+      "a_wrong_b_right": 7,
+      "discordant_total": 21,
+      "diff_images": 7,
+      "p_value_exact": 0.1892,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "InceptionV3",
+      "model_b": "EfficientNet_B0",
+      "a_right_b_wrong": 8,
+      "a_wrong_b_right": 7,
+      "discordant_total": 15,
+      "diff_images": 1,
+      "p_value_exact": 1.0,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "InceptionV3",
+      "model_b": "AlexNet",
+      "a_right_b_wrong": 14,
+      "a_wrong_b_right": 10,
+      "discordant_total": 24,
+      "diff_images": 4,
+      "p_value_exact": 0.5413,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "InceptionV3",
+      "model_b": "MobileNetV2",
+      "a_right_b_wrong": 11,
+      "a_wrong_b_right": 5,
+      "discordant_total": 16,
+      "diff_images": 6,
+      "p_value_exact": 0.2101,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "EfficientNet_B0",
+      "model_b": "AlexNet",
+      "a_right_b_wrong": 17,
+      "a_wrong_b_right": 14,
+      "discordant_total": 31,
+      "diff_images": 3,
+      "p_value_exact": 0.7201,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "EfficientNet_B0",
+      "model_b": "MobileNetV2",
+      "a_right_b_wrong": 14,
+      "a_wrong_b_right": 9,
+      "discordant_total": 23,
+      "diff_images": 5,
+      "p_value_exact": 0.4049,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    },
+    {
+      "model_a": "AlexNet",
+      "model_b": "MobileNetV2",
+      "a_right_b_wrong": 13,
+      "a_wrong_b_right": 11,
+      "discordant_total": 24,
+      "diff_images": 2,
+      "p_value_exact": 0.8388,
+      "p_value_holm": 1.0,
+      "significant_005": false
+    }
+  ]
+}

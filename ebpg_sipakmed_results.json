@@ -1,0 +1,631 @@
+{
+  "n_gradcam": 608,
+  "n_scorecam": 50,
+  "geometric_area_baseline_pct": {
+    "nucleus": 7.86,
+    "cytoplasm": 45.51,
+    "cell_total": 53.37,
+    "background": 46.63
+  },
+  "gradcam_ebpg": {
+    "ResNet50": {
+      "n_images": 608,
+      "nucleus": {
+        "mean_pct": 10.84,
+        "std_pct": 6.83,
+        "median_pct": 10.11,
+        "iqr_pct": 10.51
+      },
+      "cytoplasm": {
+        "mean_pct": 53.84,
+        "std_pct": 14.43,
+        "median_pct": 53.1,
+        "iqr_pct": 24.1
+      },
+      "cell_total": {
+        "mean_pct": 64.68,
+        "std_pct": 10.8,
+        "median_pct": 65.73,
+        "iqr_pct": 15.48
+      },
+      "background": {
+        "mean_pct": 35.32,
+        "std_pct": 10.8,
+        "median_pct": 34.27,
+        "iqr_pct": 15.48
+      }
+    },
+    "InceptionV3": {
+      "n_images": 608,
+      "nucleus": {
+        "mean_pct": 14.42,
+        "std_pct": 8.86,
+        "median_pct": 14.02,
+        "iqr_pct": 12.79
+      },
+      "cytoplasm": {
+        "mean_pct": 61.77,
+        "std_pct": 15.05,
+        "median_pct": 62.05,
+        "iqr_pct": 24.64
+      },
+      "cell_total": {
+        "mean_pct": 76.19,
+        "std_pct": 9.73,
+        "median_pct": 77.45,
+        "iqr_pct": 14.11
+      },
+      "background": {
+        "mean_pct": 23.81,
+        "std_pct": 9.73,
+        "median_pct": 22.55,
+        "iqr_pct": 14.11
+      }
+    },
+    "EfficientNet_B0": {
+      "n_images": 608,
+      "nucleus": {
+        "mean_pct": 15.65,
+        "std_pct": 11.23,
+        "median_pct": 13.16,
+        "iqr_pct": 14.56
+      },
+      "cytoplasm": {
+        "mean_pct": 61.79,
+        "std_pct": 19.98,
+        "median_pct": 62.4,
+        "iqr_pct": 33.26
+      },
+      "cell_total": {
+        "mean_pct": 77.45,
+        "std_pct": 17.75,
+        "median_pct": 84.04,
+        "iqr_pct": 23.09
+      },
+      "background": {
+        "mean_pct": 22.55,
+        "std_pct": 17.75,
+        "median_pct": 15.96,
+        "iqr_pct": 23.09
+      }
+    },
+    "AlexNet": {
+      "n_images": 608,
+      "nucleus": {
+        "mean_pct": 6.76,
+        "std_pct": 5.36,
+        "median_pct": 5.15,
+        "iqr_pct": 6.65
+      },
+      "cytoplasm": {
+        "mean_pct": 47.34,
+        "std_pct": 14.49,
+        "median_pct": 45.87,
+        "iqr_pct": 19.9
+      },
+      "cell_total": {
+        "mean_pct": 54.11,
+        "std_pct": 13.64,
+        "median_pct": 53.58,
+        "iqr_pct": 18.76
+      },
+      "background": {
+        "mean_pct": 45.89,
+        "std_pct": 13.64,
+        "median_pct": 46.42,
+        "iqr_pct": 18.76
+      }
+    },
+    "MobileNetV2": {
+      "n_images": 608,
+      "nucleus": {
+        "mean_pct": 11.98,
+        "std_pct": 7.56,
+        "median_pct": 11.75,
+        "iqr_pct": 11.3
+      },
+      "cytoplasm": {
+        "mean_pct": 57.44,
+        "std_pct": 13.92,
+        "median_pct": 57.5,
+        "iqr_pct": 22.0
+      },
+      "cell_total": {
+        "mean_pct": 69.43,
+        "std_pct": 9.9,
+        "median_pct": 70.68,
+        "iqr_pct": 13.81
+      },
+      "background": {
+        "mean_pct": 30.57,
+        "std_pct": 9.9,
+        "median_pct": 29.32,
+        "iqr_pct": 13.81
+      }
+    }
+  },
+  "scorecam_ebpg": {
+    "ResNet50": {
+      "n_images": 50,
+      "nucleus": {
+        "mean_pct": 11.91,
+        "std_pct": 8.09,
+        "median_pct": 10.2,
+        "iqr_pct": 12.61
+      },
+      "cytoplasm": {
+        "mean_pct": 51.44,
+        "std_pct": 14.01,
+        "median_pct": 50.62,
+        "iqr_pct": 21.45
+      },
+      "cell_total": {
+        "mean_pct": 63.35,
+        "std_pct": 12.37,
+        "median_pct": 64.01,
+        "iqr_pct": 13.89
+      },
+      "background": {
+        "mean_pct": 36.65,
+        "std_pct": 12.37,
+        "median_pct": 35.99,
+        "iqr_pct": 13.89
+      }
+    },
+    "InceptionV3": {
+      "n_images": 50,
+      "nucleus": {
+        "mean_pct": 14.23,
+        "std_pct": 8.37,
+        "median_pct": 12.79,
+        "iqr_pct": 14.31
+      },
+      "cytoplasm": {
+        "mean_pct": 59.31,
+        "std_pct": 14.68,
+        "median_pct": 57.89,
+        "iqr_pct": 25.17
+      },
+      "cell_total": {
+        "mean_pct": 73.54,
+        "std_pct": 9.97,
+        "median_pct": 73.2,
+        "iqr_pct": 13.43
+      },
+      "background": {
+        "mean_pct": 26.46,
+        "std_pct": 9.97,
+        "median_pct": 26.8,
+        "iqr_pct": 13.43
+      }
+    },
+    "EfficientNet_B0": {
+      "n_images": 50,
+      "nucleus": {
+        "mean_pct": 18.46,
+        "std_pct": 15.44,
+        "median_pct": 14.75,
+        "iqr_pct": 13.84
+      },
+      "cytoplasm": {
+        "mean_pct": 60.78,
+        "std_pct": 22.79,
+        "median_pct": 60.24,
+        "iqr_pct": 38.39
+      },
+      "cell_total": {
+        "mean_pct": 79.24,
+        "std_pct": 22.18,
+        "median_pct": 87.52,
+        "iqr_pct": 29.95
+      },
+      "background": {
+        "mean_pct": 20.76,
+        "std_pct": 22.18,
+        "median_pct": 12.48,
+        "iqr_pct": 29.95
+      }
+    },
+    "AlexNet": {
+      "n_images": 50,
+      "nucleus": {
+        "mean_pct": 7.4,
+        "std_pct": 6.23,
+        "median_pct": 5.22,
+        "iqr_pct": 6.63
+      },
+      "cytoplasm": {
+        "mean_pct": 44.95,
+        "std_pct": 14.14,
+        "median_pct": 43.56,
+        "iqr_pct": 18.75
+      },
+      "cell_total": {
+        "mean_pct": 52.35,
+        "std_pct": 14.21,
+        "median_pct": 50.88,
+        "iqr_pct": 17.31
+      },
+      "background": {
+        "mean_pct": 47.65,
+        "std_pct": 14.21,
+        "median_pct": 49.12,
+        "iqr_pct": 17.31
+      }
+    },
+    "MobileNetV2": {
+      "n_images": 50,
+      "nucleus": {
+        "mean_pct": 12.02,
+        "std_pct": 7.15,
+        "median_pct": 10.76,
+        "iqr_pct": 10.51
+      },
+      "cytoplasm": {
+        "mean_pct": 54.68,
+        "std_pct": 14.26,
+        "median_pct": 52.62,
+        "iqr_pct": 23.82
+      },
+      "cell_total": {
+        "mean_pct": 66.7,
+        "std_pct": 11.25,
+        "median_pct": 66.54,
+        "iqr_pct": 17.47
+      },
+      "background": {
+        "mean_pct": 33.3,
+        "std_pct": 11.25,
+        "median_pct": 33.46,
+        "iqr_pct": 17.47
+      }
+    }
+  },
+  "paired_statistics": {
+    "gradcam_nucleus": {
+      "friedman_stat": 1101.575,
+      "friedman_p": 3.44991848676757e-237,
+      "wilcoxon_pairwise": [
+        {
+          "model_a": "ResNet50",
+          "model_b": "InceptionV3",
+          "mean_diff_pct": -3.58,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "EfficientNet_B0",
+          "mean_diff_pct": -4.81,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 4.08,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": -1.14,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "EfficientNet_B0",
+          "mean_diff_pct": -1.23,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 7.66,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": 2.44,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "EfficientNet_B0",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 8.89,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "EfficientNet_B0",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": 3.67,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "AlexNet",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": -5.22,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        }
+      ]
+    },
+    "gradcam_cell_total": {
+      "friedman_stat": 1504.8145,
+      "friedman_p": 0.0,
+      "wilcoxon_pairwise": [
+        {
+          "model_a": "ResNet50",
+          "model_b": "InceptionV3",
+          "mean_diff_pct": -11.51,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "EfficientNet_B0",
+          "mean_diff_pct": -12.77,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 10.57,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": -4.75,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "EfficientNet_B0",
+          "mean_diff_pct": -1.25,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 22.09,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": 6.77,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "EfficientNet_B0",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 23.34,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "EfficientNet_B0",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": 8.02,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "AlexNet",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": -15.32,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        }
+      ]
+    },
+    "scorecam_nucleus": {
+      "friedman_stat": 68.336,
+      "friedman_p": 5.095347559448766e-14,
+      "wilcoxon_pairwise": [
+        {
+          "model_a": "ResNet50",
+          "model_b": "InceptionV3",
+          "mean_diff_pct": -2.32,
+          "p_raw": 5e-05,
+          "p_holm": 0.00029,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "EfficientNet_B0",
+          "mean_diff_pct": -6.55,
+          "p_raw": 0.00053,
+          "p_holm": 0.00159,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 4.51,
+          "p_raw": 0.0,
+          "p_holm": 2e-05,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": -0.11,
+          "p_raw": 0.60514,
+          "p_holm": 0.60514,
+          "significant_005": false
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "EfficientNet_B0",
+          "mean_diff_pct": -4.23,
+          "p_raw": 0.01907,
+          "p_holm": 0.03813,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 6.83,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": 2.21,
+          "p_raw": 0.00016,
+          "p_holm": 0.00062,
+          "significant_005": true
+        },
+        {
+          "model_a": "EfficientNet_B0",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 11.06,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "EfficientNet_B0",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": 6.44,
+          "p_raw": 8e-05,
+          "p_holm": 0.00041,
+          "significant_005": true
+        },
+        {
+          "model_a": "AlexNet",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": -4.62,
+          "p_raw": 0.0,
+          "p_holm": 1e-05,
+          "significant_005": true
+        }
+      ]
+    },
+    "scorecam_cell_total": {
+      "friedman_stat": 112.256,
+      "friedman_p": 2.403080613244491e-23,
+      "wilcoxon_pairwise": [
+        {
+          "model_a": "ResNet50",
+          "model_b": "InceptionV3",
+          "mean_diff_pct": -10.19,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "EfficientNet_B0",
+          "mean_diff_pct": -15.89,
+          "p_raw": 3e-05,
+          "p_holm": 0.00013,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 11.0,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "ResNet50",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": -3.35,
+          "p_raw": 0.00016,
+          "p_holm": 0.00049,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "EfficientNet_B0",
+          "mean_diff_pct": -5.7,
+          "p_raw": 0.01758,
+          "p_holm": 0.01758,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 21.19,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "InceptionV3",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": 6.83,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "EfficientNet_B0",
+          "model_b": "AlexNet",
+          "mean_diff_pct": 26.89,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        },
+        {
+          "model_a": "EfficientNet_B0",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": 12.54,
+          "p_raw": 0.00023,
+          "p_holm": 0.00049,
+          "significant_005": true
+        },
+        {
+          "model_a": "AlexNet",
+          "model_b": "MobileNetV2",
+          "mean_diff_pct": -14.36,
+          "p_raw": 0.0,
+          "p_holm": 0.0,
+          "significant_005": true
+        }
+      ]
+    }
+  },
+  "elapsed_sec": 1645.4
+}
