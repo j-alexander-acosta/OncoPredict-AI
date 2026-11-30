@@ -676,13 +676,13 @@ def build_english_thesis_report():
 
     add_figure(
         doc,
-        os.path.join(BASE_DIR, "figura4_comparacion_justa_cnn_sipakmed.png"),
+        os.path.join(BASE_DIR, "figura4_comparacion_justa_cnn_sipakmed_EN.png"),
         "Figure 1. Preliminary controlled CNN benchmark on SIPaKMeD (CROPPED): test-set metrics (n = 608) and validation accuracy convergence over 12 epochs.",
         width_in=6.1,
     )
     add_figure(
         doc,
-        os.path.join(BASE_DIR, "figura2_explicabilidad_visual_xai.png"),
+        os.path.join(BASE_DIR, "figura2_explicabilidad_visual_xai_EN.png"),
         "Figure 2. Real Grad-CAM and Score-CAM attributions extracted directly from ResNet50 (layer4[-1]) on held-out SIPaKMeD test cells with corresponding Deletion AUC scores.",
         width_in=6.1,
     )
