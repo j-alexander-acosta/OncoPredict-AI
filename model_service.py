@@ -554,26 +554,35 @@ class ModelManager:
 
     def predict_image(self, image_stream, model_name: str):
         """
-        Realiza la inferencia para una imagen de citología usando un modelo pre-entrenado.
-        Agrupa las clases en Normal (Bajo Riesgo) y Anormal (Alto Riesgo).
+        Realiza la inferencia para una imagen de citología usando los 5 modelos
+        unificados en PyTorch (SIPaKMeD) con Score-CAM y Deletion AUC.
         """
-        is_pytorch = model_name.lower() in ['alexnet', 'efficientnet_b0']
-        
-        # Validar y cargar modelo
         models_dir = os.path.join(os.path.dirname(self.dataset_path), 'models')
-        
-        # Corrección de mayúsculas para compatibilidad entre frontend y OS
-        actual_model_name = model_name.lower()
+        key = model_name.lower().strip()
+        fair_map = {
+            'efficientnet_b0': 'fair_efficientnet_b0_sipakmed.pth',
+            'resnet50': 'fair_resnet50_sipakmed.pth',
+            'inceptionv3': 'fair_inceptionv3_sipakmed.pth',
+            'alexnet': 'fair_alexnet_sipakmed.pth',
+            'mobilenet': 'fair_mobilenetv2_sipakmed.pth',
+            'mobilenetv2': 'fair_mobilenetv2_sipakmed.pth',
+        }
+        fair_file = fair_map.get(key)
+        use_fair_sipakmed = bool(fair_file and os.path.exists(os.path.join(models_dir, fair_file)))
+        is_pytorch = use_fair_sipakmed or (key in ['alexnet', 'efficientnet_b0'])
+
         xai_info = None
-        if is_pytorch:
-            model_path = os.path.join(models_dir, f"{actual_model_name}_herlev.pth")
+        if use_fair_sipakmed:
+            model_path = os.path.join(models_dir, fair_file)
+        elif is_pytorch:
+            model_path = os.path.join(models_dir, f"{key}_herlev.pth")
         else:
-            model_path = os.path.join(models_dir, f"{actual_model_name}_herlev.keras")
-        
+            model_path = os.path.join(models_dir, f"{key}_herlev.keras")
+
         if not os.path.exists(model_path):
             raise ValueError(f"El modelo {model_name} no se encuentra entrenado o disponible en {model_path}.")
-            
-        model_key = actual_model_name
+
+        model_key = key
         
         if is_pytorch:
             import subprocess
@@ -622,20 +631,29 @@ class ModelManager:
             img_array = img_array.astype('float32') / 255.0
             img_array = np.expand_dims(img_array, axis=0)
             
-            preds = img_model.predict(img_array)[0]
+            preds = img_model.predict(img_array, verbose=0)[0]
             predicted_class_idx = np.argmax(preds)
             confidence = float(preds[predicted_class_idx])
         
-        # Mapeo de clases (Asumiendo orden alfabético de flow_from_directory)
-        class_mapping = {
-            0: ('carcinoma_in_situ', 'Anormal'),
-            1: ('light_dysplastic', 'Anormal'),
-            2: ('moderate_dysplastic', 'Anormal'),
-            3: ('normal_columnar', 'Normal'),
-            4: ('normal_intermediate', 'Normal'),
-            5: ('normal_superficiel', 'Normal'),
-            6: ('severe_dysplastic', 'Anormal')
-        }
+        # Mapeo de clases según dataset del modelo cargado
+        if use_fair_sipakmed:
+            class_mapping = {
+                0: ('Dyskeratotic (SIPaKMeD)', 'Anormal'),
+                1: ('Koilocytotic (SIPaKMeD)', 'Anormal'),
+                2: ('Metaplastic (SIPaKMeD)', 'Normal'),
+                3: ('Parabasal (SIPaKMeD)', 'Normal'),
+                4: ('Superficial-Intermediate (SIPaKMeD)', 'Normal'),
+            }
+        else:
+            class_mapping = {
+                0: ('carcinoma_in_situ', 'Anormal'),
+                1: ('light_dysplastic', 'Anormal'),
+                2: ('moderate_dysplastic', 'Anormal'),
+                3: ('normal_columnar', 'Normal'),
+                4: ('normal_intermediate', 'Normal'),
+                5: ('normal_superficiel', 'Normal'),
+                6: ('severe_dysplastic', 'Anormal')
+            }
         
         class_name, group = class_mapping.get(predicted_class_idx, ('Desconocido', 'Desconocido'))
         
