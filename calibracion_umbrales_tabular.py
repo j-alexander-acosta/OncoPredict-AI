@@ -173,7 +173,7 @@ def main():
         ax.axvline(opt_thr, color="#2ca02c", linestyle="--", linewidth=2.0, label=f"Umbral calibrado CV (p*={opt_thr:.3f})")
         ax.set_xlabel("Umbral de decisión (probabilidad)", fontsize=10.5, fontweight="bold")
         ax.set_ylabel("Porcentaje (%)", fontsize=10.5, fontweight="bold")
-        ax.set_title(f"{mname} — Prueba UCI (n=129)", fontsize=11.5, fontweight="bold")
+        ax.set_title(f"{mname} (Prueba UCI, n=129)", fontsize=11.5, fontweight="bold")
         ax.set_ylim(-3, 105)
         ax.grid(True, linestyle="--", alpha=0.5)
         ax.legend(loc="best", fontsize=8.8)

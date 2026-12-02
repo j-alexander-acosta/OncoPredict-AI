@@ -1,13 +1,7 @@
 """
-Script reproducible para el cálculo exacto, visualización gráfica (300 DPI) y
-generación del documento Word formal (estilo UCN / ANID) de 2 ejercicios
-aplicados del Teorema de Bayes orientados a la investigación en curso
-(OncoPredict AI: Dominio Citológico SIPaKMeD + Extensión Tabular UCI).
-
-Entradas reales del repositorio:
-  - tabular_threshold_results.json
-  - fair_cnn_sipakmed_results.json
-  - fair_xai_sipakmed_metrics.json
+Genera la versión sencilla, didáctica y orientada a pacientes que asisten a
+examen médico de los 2 ejercicios del Teorema de Bayes para tamizaje de cáncer
+cervicouterino (casos de Falso Positivo y Falso Negativo).
 
 Salidas generadas:
   - figura_bayes_cacu_comparativa.png
@@ -15,8 +9,6 @@ Salidas generadas:
 """
 
 import os
-import json
-from fractions import Fraction
 import numpy as np
 
 os.environ["MPLCONFIGDIR"] = "/tmp/matplotlib_cache"
@@ -39,231 +31,127 @@ DARK = RGBColor(0x22, 0x22, 0x22)
 MUTED = RGBColor(0x55, 0x55, 0x55)
 
 
-# =============================================================================
-# 1. EXTRACCIÓN EMPÍRICA Y RESOLUCIÓN BAYESIANA EXACTA
-# =============================================================================
-def compute_bayesian_exercises():
-    with open(os.path.join(BASE_DIR, "tabular_threshold_results.json"), "r", encoding="utf-8") as f:
-        tab_data = json.load(f)
-    with open(os.path.join(BASE_DIR, "fair_cnn_sipakmed_results.json"), "r", encoding="utf-8") as f:
-        cnn_data = json.load(f)
-    with open(os.path.join(BASE_DIR, "fair_xai_sipakmed_metrics.json"), "r", encoding="utf-8") as f:
-        xai_data = json.load(f)
+def compute_simple_exercises():
+    # Ejercicio 1: 1.000 mujeres, prevalencia 6%, sensibilidad 80%, falso positivo 15%
+    n1 = 1000
+    p_c1 = 0.06
+    p_s1 = 0.94
+    p_pos_c1 = 0.80
+    p_pos_s1 = 0.15
 
-    rf_entry = next(m for m in tab_data if m["model"] == "Random Forest")["calibrated_oof"]
-    tp, fp, tn, fn = rf_entry["tp"], rf_entry["fp"], rf_entry["tn"], rf_entry["fn"]
-    n_pos = tp + fn  # 8
-    n_neg = tn + fp  # 121
-    n_tot = n_pos + n_neg  # 129
+    enfermas1 = round(n1 * p_c1)                 # 60
+    sanas1 = round(n1 * p_s1)                    # 940
+    vp1 = round(enfermas1 * p_pos_c1)            # 48 (tienen cáncer y salen +)
+    fp1 = round(sanas1 * p_pos_s1)               # 141 (NO tienen cáncer pero salen +)
+    tot_pos1 = vp1 + fp1                         # 189
 
-    # Ejercicio 1: Bayes binario + actualización secuencial
-    p_b_pos = Fraction(n_pos, n_tot)            # 8/129
-    p_b_neg = Fraction(n_neg, n_tot)            # 121/129
-    se_rf = Fraction(tp, n_pos)                 # 6/8 = 3/4
-    sp_rf = Fraction(tn, n_neg)                 # 78/121
-    fpr_rf = 1 - sp_rf                          # 43/121
-    fnr_rf = 1 - se_rf                          # 2/8 = 1/4
+    p_pos1 = p_pos_c1 * p_c1 + p_pos_s1 * p_s1   # 0.189
+    p_c_given_pos1 = (p_pos_c1 * p_c1) / p_pos1  # 48/189 = 25.40%
+    p_s_given_pos1 = (p_pos_s1 * p_s1) / p_pos1  # 141/189 = 74.60% (Falso Positivo)
 
-    p_t_pos = se_rf * p_b_pos + fpr_rf * p_b_neg          # 49/129
-    p_b_pos_given_t_pos = (se_rf * p_b_pos) / p_t_pos     # 6/49
+    # Ejercicio 2: 2.000 mujeres, prevalencia 10%, falso negativo 25%, especificidad 95%
+    n2 = 2000
+    p_c2 = 0.10
+    p_s2 = 0.90
+    p_neg_c2 = 0.25
+    p_neg_s2 = 0.95
 
-    p_t_neg = 1 - p_t_pos                                 # 80/129
-    p_b_pos_given_t_neg = (fnr_rf * p_b_pos) / p_t_neg    # 2/80 = 1/40
-    p_b_neg_given_t_neg = 1 - p_b_pos_given_t_neg         # 39/40
+    enfermas2 = round(n2 * p_c2)                 # 200
+    sanas2 = round(n2 * p_s2)                    # 1800
+    fn2 = round(enfermas2 * p_neg_c2)            # 50 (tienen cáncer pero salen - : Falso Negativo)
+    vn2 = round(sanas2 * p_neg_s2)               # 1710 (sanas y salen -)
+    tot_neg2 = fn2 + vn2                         # 1760
 
-    # Etapa 2: Confirmación citológica con InceptionV3
-    inc_entry = next(r for r in cnn_data["results"] if r["model"] == "InceptionV3")
-    alex_entry = next(r for r in cnn_data["results"] if r["model"] == "AlexNet")
-    xai_map = {x["model"]: x for x in xai_data["xai_metrics"]}
-
-    se_inc = inc_entry["sensitivity"] / 100.0   # 0.9739
-    sp_inc = inc_entry["specificity"] / 100.0   # 0.9934
-    fpr_inc = round(1.0 - sp_inc, 6)            # 0.0066
-
-    prior2_pos = float(p_b_pos_given_t_pos)
-    prior2_neg = 1.0 - prior2_pos
-    p_c_pos_given_t_pos = se_inc * prior2_pos + fpr_inc * prior2_neg
-    post2_pos = (se_inc * prior2_pos) / p_c_pos_given_t_pos
-
-    # Ejercicio 2: Bayes multiclase (k = 5) bajo Prior Shift hospitalario
-    cm_alex = alex_entry["confusion_matrix"]
-    cm_inc = inc_entry["confusion_matrix"]
-    row_totals = [sum(row) for row in cm_inc]   # [122, 124, 119, 118, 125], sum = 608
-    n_sipakmed_test = sum(row_totals)
-
-    # Columna k_idx = 1 corresponde a predicción Y_hat = Koilocytotic
-    k_idx = 1
-    alex_k_counts = [cm_alex[i][k_idx] for i in range(5)]  # [4, 114, 2, 0, 1]
-    inc_k_counts = [cm_inc[i][k_idx] for i in range(5)]    # [3, 116, 2, 0, 0]
-
-    lik_alex = [Fraction(alex_k_counts[i], row_totals[i]) for i in range(5)]
-    lik_inc = [Fraction(inc_k_counts[i], row_totals[i]) for i in range(5)]
-
-    priors_bench = [Fraction(row_totals[i], n_sipakmed_test) for i in range(5)]
-    priors_hosp = [
-        Fraction(15, 1000),   # C1: Dyskeratotic (1.5%)
-        Fraction(35, 1000),   # C2: Koilocytotic (3.5%)
-        Fraction(100, 1000),  # C3: Metaplastic (10.0%)
-        Fraction(150, 1000),  # C4: Parabasal (15.0%)
-        Fraction(700, 1000),  # C5: Superficial-Intermediate (70.0%)
-    ]
-
-    def bayes_multiclass(liks, priors):
-        joints = [liks[i] * priors[i] for i in range(5)]
-        evidence = sum(joints)
-        posts = [joints[i] / evidence for i in range(5)]
-        return joints, evidence, posts
-
-    _, ev_alex_bench, post_alex_bench = bayes_multiclass(lik_alex, priors_bench)
-    joints_alex_hosp, ev_alex_hosp, post_alex_hosp = bayes_multiclass(lik_alex, priors_hosp)
-
-    _, ev_inc_bench, post_inc_bench = bayes_multiclass(lik_inc, priors_bench)
-    joints_inc_hosp, ev_inc_hosp, post_inc_hosp = bayes_multiclass(lik_inc, priors_hosp)
+    p_neg2 = p_neg_c2 * p_c2 + p_neg_s2 * p_s2   # 0.880
+    p_c_given_neg2 = (p_neg_c2 * p_c2) / p_neg2  # 50/1760 = 2.84% (Falso Negativo)
+    p_s_given_neg2 = (p_neg_s2 * p_s2) / p_neg2  # 1710/1760 = 97.16%
 
     return {
         "ej1": {
-            "n_tot": n_tot,
-            "n_pos": n_pos,
-            "n_neg": n_neg,
-            "threshold_rf": rf_entry["threshold"],
-            "p_b_pos": p_b_pos,
-            "p_b_neg": p_b_neg,
-            "se_rf": se_rf,
-            "sp_rf": sp_rf,
-            "fpr_rf": fpr_rf,
-            "fnr_rf": fnr_rf,
-            "p_t_pos": p_t_pos,
-            "p_b_pos_given_t_pos": p_b_pos_given_t_pos,
-            "p_t_neg": p_t_neg,
-            "p_b_pos_given_t_neg": p_b_pos_given_t_neg,
-            "p_b_neg_given_t_neg": p_b_neg_given_t_neg,
-            "se_inc": se_inc,
-            "sp_inc": sp_inc,
-            "fpr_inc": fpr_inc,
-            "p_c_pos_given_t_pos": p_c_pos_given_t_pos,
-            "post2_pos": post2_pos,
+            "n": n1, "enfermas": enfermas1, "sanas": sanas1,
+            "vp": vp1, "fp": fp1, "tot_pos": tot_pos1,
+            "p_pos": p_pos1,
+            "p_cancer_pos": p_c_given_pos1,
+            "p_falso_pos": p_s_given_pos1,
         },
         "ej2": {
-            "class_names": [
-                "C1: Dyskeratotic",
-                "C2: Koilocytotic",
-                "C3: Metaplastic",
-                "C4: Parabasal",
-                "C5: Superf.-Interm.",
-            ],
-            "row_totals": row_totals,
-            "alex_acc": alex_entry["accuracy"],
-            "inc_acc": inc_entry["accuracy"],
-            "alex_scorecam": xai_map["AlexNet"]["scorecam_deletion_auc_mean"],
-            "inc_scorecam": xai_map["InceptionV3"]["scorecam_deletion_auc_mean"],
-            "alex_k_counts": alex_k_counts,
-            "inc_k_counts": inc_k_counts,
-            "lik_alex": lik_alex,
-            "lik_inc": lik_inc,
-            "priors_bench": priors_bench,
-            "priors_hosp": priors_hosp,
-            "joints_alex_hosp": joints_alex_hosp,
-            "ev_alex_hosp": ev_alex_hosp,
-            "post_alex_bench": post_alex_bench,
-            "post_alex_hosp": post_alex_hosp,
-            "joints_inc_hosp": joints_inc_hosp,
-            "ev_inc_hosp": ev_inc_hosp,
-            "post_inc_bench": post_inc_bench,
-            "post_inc_hosp": post_inc_hosp,
+            "n": n2, "enfermas": enfermas2, "sanas": sanas2,
+            "fn": fn2, "vn": vn2, "tot_neg": tot_neg2,
+            "p_neg": p_neg2,
+            "p_falso_neg": p_c_given_neg2,
+            "p_sana_neg": p_s_given_neg2,
         },
     }
 
 
-# =============================================================================
-# 2. GENERACIÓN DE FIGURA COMPARATIVA A PRIORI VS. A POSTERIORI (300 DPI)
-# =============================================================================
 def generate_figure(res, out_path):
     ej1 = res["ej1"]
     ej2 = res["ej2"]
 
     plt.rcParams["font.family"] = "DejaVu Sans"
-    fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.8), dpi=300)
+    fig, axes = plt.subplots(1, 2, figsize=(13.8, 5.5), dpi=300)
 
-    # --- Panel (a): Evolución de P(B+) en Ejercicio 1 ---
-    stages = [
-        "Riesgo post-descarte\nP(B+ | T−)\n[RF negativo]",
-        "Prevalencia a priori\nP(B+)\n[Cohorte UCI]",
-        "Posteriori Etapa 1\nP(B+ | T+)\n[RF p*=0.130]",
-        "Posteriori Etapa 2\nP(B+ | T+, C+)\n[+ InceptionV3]",
+    # Panel (a): Ejercicio 1 - Desglose de las 189 mujeres con examen POSITIVO
+    labels_1 = [
+        f"Realmente TIENEN cáncer\n({ej1['vp']} de {ej1['tot_pos']} mujeres)",
+        f"FALSO POSITIVO: Sanas\npero salieron positivas\n({ej1['fp']} de {ej1['tot_pos']} mujeres)",
     ]
-    vals_ej1 = [
-        float(ej1["p_b_pos_given_t_neg"]) * 100,
-        float(ej1["p_b_pos"]) * 100,
-        float(ej1["p_b_pos_given_t_pos"]) * 100,
-        ej1["post2_pos"] * 100,
-    ]
-    colors_ej1 = ["#2b8cbe", "#7b8a97", "#e68619", "#14284b"]
+    vals_1 = [ej1["p_cancer_pos"] * 100, ej1["p_falso_pos"] * 100]
+    cols_1 = ["#1b7837", "#e66101"]
 
-    bars_a = axes[0].bar(stages, vals_ej1, color=colors_ej1, edgecolor="#1f1f1f", width=0.56, alpha=0.92)
-    axes[0].axhline(float(ej1["p_b_pos"]) * 100, color="#7b8a97", linestyle="--", linewidth=1.1, label="Prevalencia base (6.20%)")
-    for bar, v in zip(bars_a, vals_ej1):
+    bars1 = axes[0].bar(labels_1, vals_1, color=cols_1, edgecolor="#1f1f1f", width=0.50, alpha=0.92)
+    for bar, v, cnt in zip(bars1, vals_1, [ej1["vp"], ej1["fp"]]):
         axes[0].text(
             bar.get_x() + bar.get_width() / 2,
-            v + 2.0,
-            f"{v:.2f}%",
+            v + 2.2,
+            f"{v:.2f}%\n({cnt} pacientes)",
             ha="center",
             va="bottom",
-            fontsize=9.5,
+            fontsize=10,
             fontweight="bold",
             color="#14284b",
         )
-
-    axes[0].set_ylim(0, 108)
-    axes[0].set_ylabel("Probabilidad de Biopsia Positiva P(B+) [%]", fontsize=10, fontweight="bold")
+    axes[0].set_ylim(0, 95)
+    axes[0].set_ylabel("Probabilidad (Teorema de Bayes) [%]", fontsize=10, fontweight="bold")
     axes[0].set_title(
-        "(a) Ejercicio 1: Actualización Bayesiana Secuencial\nFlujo Multimodal Tabular (UCI) → Citológico (InceptionV3)",
+        "(a) Ejercicio 1: Examen POSITIVO en 1.000 mujeres\n¿Cuántas tienen cáncer real vs. Falso Positivo?",
         fontsize=10.5,
         fontweight="bold",
         color="#14284b",
         pad=10,
     )
     axes[0].grid(axis="y", linestyle=":", alpha=0.55)
-    axes[0].legend(loc="upper left", fontsize=8.8, frameon=True)
-    axes[0].tick_params(axis="x", labelsize=8.6)
 
-    # --- Panel (b): Distribución A Priori vs. A Posteriori Multiclase (Ejercicio 2) ---
-    x = np.arange(5)
-    w = 0.26
-    prior_h = [float(p) * 100 for p in ej2["priors_hosp"]]
-    post_alex = [float(p) * 100 for p in ej2["post_alex_hosp"]]
-    post_inc = [float(p) * 100 for p in ej2["post_inc_hosp"]]
+    # Panel (b): Ejercicio 2 - Desglose de las 1.760 mujeres con examen NEGATIVO
+    labels_2 = [
+        f"FALSO NEGATIVO: Salen sanas\npero SÍ tienen cáncer\n({ej2['fn']} de {ej2['tot_neg']} mujeres)",
+        f"Realmente SANAS\n({ej2['vn']} de {ej2['tot_neg']} mujeres)",
+    ]
+    vals_2 = [ej2["p_falso_neg"] * 100, ej2["p_sana_neg"] * 100]
+    cols_2 = ["#d73027", "#2b8cbe"]
 
-    b_pr = axes[1].bar(x - w, prior_h, w, label="A priori Hospitalario P(Ci)", color="#94a3b8", edgecolor="#1f1f1f", alpha=0.9)
-    b_al = axes[1].bar(x, post_alex, w, label="Posteriori AlexNet P(Ci | Ŷ=K)", color="#d95f02", edgecolor="#1f1f1f", alpha=0.9)
-    b_in = axes[1].bar(x + w, post_inc, w, label="Posteriori InceptionV3 P(Ci | Ŷ=K)", color="#1b7837", edgecolor="#1f1f1f", alpha=0.9)
-
-    for bars in [b_pr, b_al, b_in]:
-        for bar in bars:
-            h = bar.get_height()
-            if h >= 0.8:
-                axes[1].text(
-                    bar.get_x() + bar.get_width() / 2,
-                    h + 1.4,
-                    f"{h:.1f}%",
-                    ha="center",
-                    va="bottom",
-                    fontsize=7.8,
-                    fontweight="bold",
-                )
-
-    axes[1].set_xticks(x)
-    axes[1].set_xticklabels(ej2["class_names"], fontsize=8.5, rotation=12, ha="right")
-    axes[1].set_ylim(0, 108)
-    axes[1].set_ylabel("Probabilidad por Clase Morfológica [%]", fontsize=10, fontweight="bold")
+    bars2 = axes[1].bar(labels_2, vals_2, color=cols_2, edgecolor="#1f1f1f", width=0.50, alpha=0.92)
+    for bar, v, cnt in zip(bars2, vals_2, [ej2["fn"], ej2["vn"]]):
+        axes[1].text(
+            bar.get_x() + bar.get_width() / 2,
+            v + 2.2,
+            f"{v:.2f}%\n({cnt} pacientes)",
+            ha="center",
+            va="bottom",
+            fontsize=10,
+            fontweight="bold",
+            color="#14284b",
+        )
+    axes[1].set_ylim(0, 114)
+    axes[1].set_ylabel("Probabilidad (Teorema de Bayes) [%]", fontsize=10, fontweight="bold")
     axes[1].set_title(
-        "(b) Ejercicio 2: Bayes Multiclase bajo Prior Shift Hospitalario\nAlerta Koilocítica (Ŷ = Koilocytotic): AlexNet vs. InceptionV3",
+        "(b) Ejercicio 2: Examen NEGATIVO en 2.000 mujeres\n¿Cuántas son Falso Negativo (cáncer oculto) vs. Sanas?",
         fontsize=10.5,
         fontweight="bold",
         color="#14284b",
         pad=10,
     )
     axes[1].grid(axis="y", linestyle=":", alpha=0.55)
-    axes[1].legend(loc="upper right", fontsize=8.5, frameon=True)
 
     plt.tight_layout()
     fig.savefig(out_path, dpi=300, bbox_inches="tight")
@@ -271,9 +159,6 @@ def generate_figure(res, out_path):
     print(f"[+] Figura guardada en: {out_path}")
 
 
-# =============================================================================
-# 3. CONSTRUCCIÓN DEL DOCUMENTO WORD FORMAL (ESTILO UCN / ANID)
-# =============================================================================
 def shade_cell(cell, fill_hex):
     shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
     cell._tc.get_or_add_tcPr().append(shading)
@@ -286,7 +171,7 @@ def add_banner(doc, text):
     r = p.add_run(text)
     r.bold = True
     r.font.name = "Arial"
-    r.font.size = Pt(12)
+    r.font.size = Pt(11.5)
     r.font.color.rgb = NAVY
     pBdr = parse_xml(
         f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="10" w:space="3" w:color="14284B"/></w:pBdr>'
@@ -296,7 +181,7 @@ def add_banner(doc, text):
 
 def add_h2(doc, text):
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(8)
+    p.paragraph_format.space_before = Pt(7)
     p.paragraph_format.space_after = Pt(3)
     p.paragraph_format.keep_with_next = True
     r = p.add_run(text)
@@ -373,13 +258,13 @@ def add_styled_table(doc, headers, rows, caption=None, highlight_row=None):
         r = p.add_run(str(h))
         r.bold = True
         r.font.name = "Arial"
-        r.font.size = Pt(8.8)
+        r.font.size = Pt(9)
         r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
         shade_cell(cell, "14284B")
 
     for r_idx, row in enumerate(rows):
         bg = (
-            "E6F4EA"
+            "FFF3CD"
             if (highlight_row is not None and r_idx == highlight_row)
             else ("F4F7FA" if r_idx % 2 == 1 else "FFFFFF")
         )
@@ -392,7 +277,7 @@ def add_styled_table(doc, headers, rows, caption=None, highlight_row=None):
             p.paragraph_format.space_after = Pt(2)
             r = p.add_run(str(val))
             r.font.name = "Arial"
-            r.font.size = Pt(8.8)
+            r.font.size = Pt(9)
             if c_idx == 0 or (highlight_row is not None and r_idx == highlight_row):
                 r.bold = True
             shade_cell(cell, bg)
@@ -402,9 +287,6 @@ def add_styled_table(doc, headers, rows, caption=None, highlight_row=None):
 
 
 def generate_word_doc(res, fig_path, out_docx):
-    ej1 = res["ej1"]
-    ej2 = res["ej2"]
-
     doc = Document()
     for section in doc.sections:
         section.page_width = Inches(8.5)
@@ -421,216 +303,155 @@ def generate_word_doc(res, fig_path, out_docx):
     normal.paragraph_format.space_after = Pt(4.5)
     normal.paragraph_format.line_spacing = 1.14
 
-    # Encabezado institucional
     p_inst = doc.add_paragraph()
     p_inst.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_inst.paragraph_format.space_after = Pt(2)
+    p_inst.paragraph_format.space_after = Pt(3)
     r_inst = p_inst.add_run(
-        "UNIVERSIDAD CATÓLICA DEL NORTE — FACULTAD DE INGENIERÍA Y CIENCIAS GEOLÓGICAS\n"
-        "Departamento de Ingeniería de Sistemas y Computación (DISC)"
+        "UNIVERSIDAD CATÓLICA DEL NORTE — DEPARTAMENTO DE INGENIERÍA DE SISTEMAS Y COMPUTACIÓN\n"
+        "Investigación en Curso: Detección y Tamizaje de Cáncer Cervicouterino"
     )
     r_inst.bold = True
     r_inst.font.size = Pt(9.5)
     r_inst.font.color.rgb = NAVY
 
-    add_banner(doc, "EJERCICIOS APLICADOS DEL TEOREMA DE BAYES ORIENTADOS A LA INVESTIGACIÓN EN CURSO")
+    add_banner(doc, "EJERCICIOS DEL TEOREMA DE BAYES APLICADOS AL EXAMEN MÉDICO DE CÁNCER")
 
-    # Tabla de metadatos del proyecto
-    meta_tbl = doc.add_table(rows=3, cols=2)
-    meta_tbl.style = "Table Grid"
-    meta_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    meta_rows = [
-        ("Investigación en Curso:", "Evaluación del Compromiso entre Rendimiento Predictivo y Explicabilidad en el Tamizaje de Cáncer Cervicouterino (OncoPredict AI)"),
-        ("Investigador / Supervisor:", "Jacinto Alexander Acosta Zambrano  |  Prof. Guía: Dr. Claudio Meneses Villegas"),
-        ("Fuentes de Datos Reales:", "Extensión Clínica Tabular UCI (prueba aislada n = 129) y Dominio Citológico Principal SIPaKMeD CROPPED (prueba aislada n = 608)"),
-    ]
-    for idx, (k, v) in enumerate(meta_rows):
-        c0, c1 = meta_tbl.rows[idx].cells[0], meta_tbl.rows[idx].cells[1]
-        c0.width = Inches(2.0)
-        c1.width = Inches(4.9)
-        shade_cell(c0, "F1F5F9")
-        p0 = c0.paragraphs[0]
-        p0.paragraph_format.space_after = Pt(2)
-        rk = p0.add_run(k)
-        rk.bold = True
-        rk.font.size = Pt(9)
-        p1 = c1.paragraphs[0]
-        p1.paragraph_format.space_after = Pt(2)
-        rv = p1.add_run(v)
-        rv.font.size = Pt(9)
-
-    doc.add_paragraph().paragraph_format.space_after = Pt(3)
+    doc.add_paragraph(
+        "A continuación se desarrollan dos ejercicios prácticos con el Teorema de Bayes orientados a la cantidad "
+        "de pacientes que asisten a un examen médico de detección de cáncer cervicouterino, analizando tanto el "
+        "caso de Falso Positivo (no tiene cáncer, pero aparece como si lo tuviera) como el caso de Falso Negativo "
+        "(aparentemente no tiene cáncer en el examen, pero en realidad sí lo tiene)."
+    )
 
     # =========================================================================
-    # EJERCICIO 1
+    # EJERCICIO 1: FALSO POSITIVO
     # =========================================================================
-    add_banner(doc, "EJERCICIO 1: Inferencia Bayesiana Binaria y Actualización Secuencial Multimodal (UCI → Citología CNN)")
+    add_banner(doc, "EJERCICIO 1: Caso de Falso Positivo (No tiene cáncer, pero el examen sale positivo)")
 
-    add_h2(doc, "1.1. Propuesta (Enunciado del Ejercicio)")
+    add_h2(doc, "1.1. Propuesta (Enunciado)")
     doc.add_paragraph(
-        "En la extensión clínica tabular de OncoPredict AI sobre el conjunto UCI Cervical Cancer Risk Factors "
-        "(eliminando exámenes diagnósticos concurrentes para evitar fuga de datos), la partición aislada de "
-        "prueba (n = 129 pacientes) contiene 8 casos confirmados por biopsia (B+) y 121 biopsias negativas (B−), "
-        "lo que refleja una prevalencia base de P(B+) = 8/129 ≈ 6.20% (razón de desbalance 15.1:1). "
-        "Al calibrar fuera de muestra el umbral del clasificador Random Forest a p* = 0.130 mediante el índice "
-        "de Youden en validación cruzada estratificada de 5 pliegues, el modelo alcanzó en prueba una sensibilidad "
-        "P(T+ | B+) = 6/8 = 75.00% y una especificidad P(T− | B−) = 78/121 ≈ 64.46%."
+        "A un centro médico asisten 1.000 mujeres para realizarse un examen preventivo de detección de cáncer "
+        "cervicouterino. Según las estadísticas clínicas del estudio, el 6% de las pacientes que acuden realmente "
+        "tiene cáncer (60 mujeres), mientras que el 94% restante está sana (940 mujeres)."
     )
     doc.add_paragraph(
-        "Para controlar los falsos positivos del triaje primario sin sacrificar sensibilidad, se plantea un "
-        "protocolo secuencial de dos etapas en OncoPredict AI: toda paciente con alerta tabular positiva (T+) "
-        "es derivada en segunda etapa al módulo citológico digital basado en InceptionV3 (arquitectura con mejor "
-        "equilibrio rendimiento–fidelidad espacial en SIPaKMeD, Score-CAM Deletion AUC = 0.3926), caracterizada "
-        "por una sensibilidad macro P(C+ | B+) = 0.9739 (97.39%) y especificidad macro P(C− | B−) = 0.9934 "
-        "(99.34%), asumiendo independencia condicional dado el estado real de biopsia."
+        "Cuando una mujer sí tiene cáncer, el examen acierta dando resultado positivo el 80% de las veces. Sin "
+        "embargo, cuando una mujer está sana (no tiene cáncer), el examen se equivoca un 15% de las veces dando "
+        "positivo por error (falso positivo). Si una paciente va al examen médico y su resultado sale positivo:"
     )
-    add_bullet(doc, "(a) ", "Determine la probabilidad a posteriori P(B+ | T+) de biopsia positiva ante una alerta positiva del módulo clínico tabular (Valor Predictivo Positivo de la Etapa 1).")
-    add_bullet(doc, "(b) ", "Calcule la probabilidad residual de lesión oculta P(B+ | T−) y el Valor Predictivo Negativo P(B− | T−) cuando el modelo tabular clasifica a la paciente como bajo riesgo (T−).")
-    add_bullet(doc, "(c) ", "Aplique actualización bayesiana secuencial para determinar la probabilidad a posteriori final P(B+ | T+, C+) si la paciente derivada obtiene también un resultado citológico positivo (C+) en InceptionV3.")
+    add_bullet(doc, "(a) ", "¿Cuántas mujeres de las 1.000 reciben un resultado positivo en total?")
+    add_bullet(doc, "(b) ", "Aplicando el Teorema de Bayes, ¿cuál es la probabilidad de que realmente SÍ tenga cáncer?")
+    add_bullet(doc, "(c) ", "¿Cuál es la probabilidad de que sea un Falso Positivo (que NO tenga cáncer aunque el examen indique que sí)?")
 
     add_h2(doc, "1.2. Resolución Paso a Paso")
-    add_bullet(doc, "Probabilidades a priori (cohorte UCI): ", "P(B+) = 8/129 ≈ 0.062016 (6.20%)  y  P(B−) = 121/129 ≈ 0.937984 (93.80%).")
-    add_bullet(doc, "Tasas del módulo tabular (Random Forest, p* = 0.130): ", "P(T+ | B+) = 6/8 = 0.7500;  P(T− | B+) = 2/8 = 0.2500;  P(T− | B−) = 78/121 ≈ 0.644628;  P(T+ | B−) = 43/121 ≈ 0.355372.")
+    add_bullet(doc, "Eventos y probabilidades base: ", "C = Tiene cáncer, P(C) = 0.06 (60 mujeres);   S = Está sana, P(S) = 0.94 (940 mujeres).")
+    add_bullet(doc, "Comportamiento del examen: ", "P(+ | C) = 0.80  (0.80 × 60 = 48 enfermas detectadas)   y   P(+ | S) = 0.15  (0.15 × 940 = 141 sanas con falso positivo).")
 
-    doc.add_paragraph("Inciso (a) — Probabilidad total de alerta positiva P(T+) y probabilidad a posteriori P(B+ | T+):")
+    doc.add_paragraph("Inciso (a) — Total de pacientes con resultado positivo y Probabilidad Total P(+):")
     add_formula_box(
         doc,
-        "P(T+) = P(T+ | B+)·P(B+) + P(T+ | B−)·P(B−) = (6/8)(8/129) + (43/121)(121/129) = 49/129 ≈ 0.379845 (37.98%)\n"
-        "P(B+ | T+) = [P(T+ | B+)·P(B+)] / P(T+) = (6/129) / (49/129) = 6/49 ≈ 0.122449  (12.24%)",
+        "En personas:  48 (enfermas reales) + 141 (sanas con falso positivo) = 189 mujeres con examen positivo\n"
+        "P(+) = P(+ | C)·P(C) + P(+ | S)·P(S) = (0.80)(0.06) + (0.15)(0.94) = 0.048 + 0.141 = 0.189  (18.9%)",
     )
 
-    doc.add_paragraph("Inciso (b) — Riesgo residual ante resultado negativo P(B+ | T−) y Valor Predictivo Negativo P(B− | T−):")
+    doc.add_paragraph("Incisos (b) y (c) — Aplicación del Teorema de Bayes:")
     add_formula_box(
         doc,
-        "P(T−) = 1 − P(T+) = 1 − 49/129 = 80/129 ≈ 0.620155 (62.02%)\n"
-        "P(B+ | T−) = [P(T− | B+)·P(B+)] / P(T−) = (2/129) / (80/129) = 2/80 = 0.025000  (2.50%)\n"
-        "VPN = P(B− | T−) = 1 − 0.025000 = 39/40 = 0.975000  (97.50%)",
-    )
-
-    doc.add_paragraph(
-        "Inciso (c) — Actualización Bayesiana Secuencial en Etapa 2 (InceptionV3): "
-        "La probabilidad a posteriori tras T+ se convierte en la nueva probabilidad a priori P₁(B+) = 6/49 ≈ 0.122449 "
-        "y P₁(B−) = 43/49 ≈ 0.877551, con P(C+ | B+) = 0.9739 y P(C+ | B−) = 1 − 0.9934 = 0.0066:"
-    )
-    add_formula_box(
-        doc,
-        "P(C+ | T+) = (0.9739)(6/49) + (0.0066)(43/49) = 0.119253 + 0.005792 = 0.125045 (12.50%)\n"
-        "P(B+ | T+, C+) = [P(C+ | B+)·P₁(B+)] / P(C+ | T+) = 0.119253 / 0.125045 ≈ 0.953682  (95.37%)",
+        "Probabilidad de SÍ tener cáncer:   P(C | +) = [P(+ | C)·P(C)] / P(+) = 0.048 / 0.189 = 48/189 ≈ 25.40%\n"
+        "Probabilidad de FALSO POSITIVO:    P(S | +) = [P(+ | S)·P(S)] / P(+) = 0.141 / 0.189 = 141/189 ≈ 74.60%",
     )
 
     add_styled_table(
         doc,
-        ["Etapa del Flujo Clínico", "Evidencia Observada", "Fracción Exacta / Cálculo", "Probabilidad de Biopsia Positiva", "Rol Clínico en OncoPredict AI"],
+        ["Estado real de la paciente", "Total que asiste", "Salen Positivas (+)", "Salen Negativas (−)", "Probabilidad si salió Positiva"],
         [
-            ["Línea base poblacional", "Sin prueba previa", "8 / 129", "6.20%", "Prevalencia a priori (desbalance 15.1:1)"],
-            ["Etapa 1 (RF p* = 0.130)", "Alerta negativa (T−)", "2 / 80", "2.50% (VPN = 97.50%)", "Filtro primario seguro de descarte"],
-            ["Etapa 1 (RF p* = 0.130)", "Alerta positiva (T+)", "6 / 49", "12.24%", "Triaje sensible (requiere confirmación)"],
-            ["Etapa 2 (+ InceptionV3)", "Doble positividad (T+, C+)", "0.119253 / 0.125045", "95.37%", "Alta certeza para derivación a colposcopia/biopsia"],
+            ["Tiene cáncer (C = 6%)", "60 mujeres", "48 (Verdadero Positivo)", "12", "25.40% (tiene cáncer real)"],
+            ["No tiene cáncer / Sana (S = 94%)", "940 mujeres", "141 (Falso Positivo)", "799", "74.60% (Falso Positivo)"],
+            ["Total general", "1.000 mujeres", "189 mujeres (18.9%)", "811 mujeres (81.1%)", "100.00%"],
         ],
-        caption="Tabla 1. Síntesis de la evolución de probabilidades a priori y a posteriori en el Ejercicio 1.",
-        highlight_row=3,
-    )
-
-    # =========================================================================
-    # EJERCICIO 2
-    # =========================================================================
-    add_banner(doc, "EJERCICIO 2: Teorema de Bayes Multiclase (k = 5) bajo Cambio de Distribución A Priori (SIPaKMeD → Hospital)")
-
-    add_h2(doc, "2.1. Propuesta (Enunciado del Ejercicio)")
-    doc.add_paragraph(
-        "En el dominio citológico principal (SIPaKMeD CROPPED, prueba aislada n = 608), cada célula pertenece a "
-        "una de k = 5 categorías morfológicas mutuamente excluyentes y exhaustivas: C₁ (Dyskeratotic, n₁ = 122), "
-        "C₂ (Koilocytotic, n₂ = 124), C₃ (Metaplastic, n₃ = 119), C₄ (Parabasal, n₄ = 118) y C₅ "
-        "(Superficial-Intermediate, n₅ = 125). De las matrices de confusión empíricas obtenidas bajo protocolo "
-        "unificado en PyTorch, las verosimilitudes condicionales P(Ŷ = K | Cᵢ) de que AlexNet (exactitud 96.71%) "
-        "e InceptionV3 (exactitud 97.37%) clasifiquen una célula como Koilocytotic (Ŷ = K) son: "
-        "en AlexNet [4/122, 114/124, 2/119, 0/118, 1/125] y en InceptionV3 [3/122, 116/124, 2/119, 0/118, 0/125]."
-    )
-    doc.add_paragraph(
-        "Mientras el benchmark SIPaKMeD está balanceado (~20% por clase), en un laboratorio hospitalario real de "
-        "tamizaje cervical (Objetivo Específico 5 — cambio de dominio) la distribución celular a priori está "
-        "fuertemente concentrada en epitelio normal: P(C₁) = 0.015 (1.5%), P(C₂) = 0.035 (3.5%), P(C₃) = 0.100 "
-        "(10.0%), P(C₄) = 0.150 (15.0%) y P(C₅) = 0.700 (70.0%). Aplicando el Teorema de Bayes Generalizado:"
-    )
-    add_bullet(doc, "(a) ", "Calcule la distribución completa a posteriori P(Cᵢ | Ŷ_Alex = K) en rutina hospitalaria para AlexNet y determine qué porcentaje de las alertas koilocíticas corresponde en realidad a células normales Superficial-Intermediate (C₅).")
-    add_bullet(doc, "(b) ", "Calcule la distribución a posteriori P(Cᵢ | Ŷ_Inc = K) para InceptionV3 en el mismo entorno hospitalario, compare la probabilidad conjunta de patología epitelial P(C₁ ∪ C₂ | Ŷ = K) frente a AlexNet y vincule el hallazgo con la auditoría visual mediante Score-CAM.")
-
-    add_h2(doc, "2.2. Resolución Paso a Paso")
-    add_formula_box(
-        doc,
-        "Teorema de Bayes Generalizado (k = 5):   P(Cᵢ | Ŷ = K) = [P(Ŷ = K | Cᵢ)·P(Cᵢ)] / Σⱼ₌₁⁵ P(Ŷ = K | Cⱼ)·P(Cⱼ)",
-    )
-
-    doc.add_paragraph("Inciso (a) — Probabilidades conjuntas, evidencia marginal y distribución a posteriori en AlexNet:")
-    add_formula_box(
-        doc,
-        "P(Ŷ_Alex = K) = (4/122)(0.015) + (114/124)(0.035) + (2/119)(0.100) + (0)(0.150) + (1/125)(0.700)\n"
-        "P(Ŷ_Alex = K) = 0.000492 + 0.032177 + 0.001681 + 0 + 0.005600 = 0.039950  (3.995%)\n"
-        "⇒ P(C₂ | Ŷ_Alex=K) = 0.032177 / 0.039950 = 80.54%   |   P(C₅ | Ŷ_Alex=K) = 0.005600 / 0.039950 = 14.02%",
-    )
-
-    doc.add_paragraph("Inciso (b) — Probabilidades conjuntas, evidencia marginal y distribución a posteriori en InceptionV3:")
-    add_formula_box(
-        doc,
-        "P(Ŷ_Inc = K) = (3/122)(0.015) + (116/124)(0.035) + (2/119)(0.100) + 0 + 0 = 0.034791  (3.479%)\n"
-        "⇒ P(C₂ | Ŷ_Inc=K) = 0.032742 / 0.034791 = 94.11%   |   P(C₅ | Ŷ_Inc=K) = 0.00%\n"
-        "Patología conjunta P(C₁ ∪ C₂ | Ŷ=K):   InceptionV3 = 95.17%   vs.   AlexNet = 81.78%",
-    )
-
-    ej2_rows = []
-    for i in range(5):
-        ej2_rows.append([
-            ej2["class_names"][i],
-            f"{float(ej2['priors_bench'][i])*100:.2f}%",
-            f"{float(ej2['priors_hosp'][i])*100:.1f}%",
-            f"{ej2['alex_k_counts'][i]}/{ej2['row_totals'][i]} ({float(ej2['lik_alex'][i]):.4f})",
-            f"{float(ej2['post_alex_hosp'][i])*100:.2f}%",
-            f"{ej2['inc_k_counts'][i]}/{ej2['row_totals'][i]} ({float(ej2['lik_inc'][i]):.4f})",
-            f"{float(ej2['post_inc_hosp'][i])*100:.2f}%",
-        ])
-
-    add_styled_table(
-        doc,
-        [
-            "Clase Celular Cᵢ",
-            "Prior SIPaKMeD",
-            "Prior Hospital",
-            "Verosim. AlexNet",
-            "Post. AlexNet",
-            "Verosim. InceptionV3",
-            "Post. InceptionV3",
-        ],
-        ej2_rows,
-        caption="Tabla 2. Comparación bayesiana multiclase bajo cambio de distribución a priori (SIPaKMeD → Entorno Hospitalario).",
+        caption="Tabla 1. Conteo de pacientes y resultado del Teorema de Bayes en el Ejercicio 1.",
         highlight_row=1,
     )
 
     doc.add_paragraph(
-        f"Interpretación Investigativa y Vínculo con XAI: En el benchmark balanceado, la brecha de exactitud entre "
-        f"InceptionV3 ({ej2['inc_acc']:.2f}%) y AlexNet ({ej2['alex_acc']:.2f}%) es de apenas +0.66 pp; sin embargo, "
-        f"bajo Prior Shift hospitalario el Teorema de Bayes revela una ventaja de +13.57 pp en certeza koilocítica "
-        f"a posteriori (94.11% vs. 80.54%), eliminando el 14.02% de falsas alarmas sobre células normales C₅. "
-        f"Para el 4.83% residual de confusión con células Metaplastic benignas (C₃), la superior fidelidad espacial "
-        f"de InceptionV3 (Score-CAM Deletion AUC = {ej2['inc_scorecam']:.4f} frente a {ej2['alex_scorecam']:.4f} en AlexNet) "
-        f"permite auditar visualmente si la red focalizó un halo perinuclear patológico o bordes citoplasmáticos reactivos."
+        "Interpretación: De las 189 mujeres cuyo examen salió positivo, solo 48 tienen realmente cáncer (25.40%) y "
+        "141 son casos de Falso Positivo (74.60%). Esto demuestra por qué un primer examen positivo de tamizaje no "
+        "equivale a tener cáncer, sino que requiere confirmación médica adicional."
     )
 
-    # Inserción de figura comparativa
+    # =========================================================================
+    # EJERCICIO 2: FALSO NEGATIVO
+    # =========================================================================
+    add_banner(doc, "EJERCICIO 2: Caso de Falso Negativo (Aparentemente no tiene cáncer, pero sí lo tiene)")
+
+    add_h2(doc, "2.1. Propuesta (Enunciado)")
+    doc.add_paragraph(
+        "A una jornada hospitalaria de examen de Papanicolaou asisten 2.000 mujeres con antecedentes o síntomas "
+        "de riesgo. En este grupo, el 10% realmente padece cáncer cervicouterino (200 mujeres) y el 90% no tiene "
+        "cáncer (1.800 mujeres sanas)."
+    )
+    doc.add_paragraph(
+        "Por fatiga visual en la lectura manual de muestras, cuando una paciente sí tiene cáncer el examen acierta "
+        "el 75% de las veces, pero falla en el 25% restante dando un resultado normal o negativo (falso negativo: "
+        "aparentemente no tiene cáncer, pero sí lo tiene). En cambio, cuando una paciente está sana, el examen "
+        "da correctamente negativo el 95% de las veces. Si una mujer recibe un resultado negativo:"
+    )
+    add_bullet(doc, "(a) ", "¿A cuántas mujeres de las 2.000 el examen les indica que aparentemente no tienen cáncer (resultado negativo)?")
+    add_bullet(doc, "(b) ", "Aplicando el Teorema de Bayes, ¿cuál es la probabilidad de que sea un Falso Negativo (que aparentemente esté sana, pero en realidad SÍ tenga cáncer)?")
+    add_bullet(doc, "(c) ", "¿Cuál es la probabilidad de que efectivamente esté sana y cuántas mujeres enfermas quedan sin detectar?")
+
+    add_h2(doc, "2.2. Resolución Paso a Paso")
+    add_bullet(doc, "Eventos y probabilidades base: ", "C = Tiene cáncer, P(C) = 0.10 (200 mujeres);   S = Está sana, P(S) = 0.90 (1.800 mujeres).")
+    add_bullet(doc, "Resultados negativos del examen: ", "P(− | C) = 0.25  (0.25 × 200 = 50 enfermas con falso negativo)   y   P(− | S) = 0.95  (0.95 × 1.800 = 1.710 sanas correctas).")
+
+    doc.add_paragraph("Inciso (a) — Total de pacientes con resultado negativo y Probabilidad Total P(−):")
+    add_formula_box(
+        doc,
+        "En personas:  50 (enfermas con falso negativo) + 1.710 (sanas reales) = 1.760 mujeres con examen negativo\n"
+        "P(−) = P(− | C)·P(C) + P(− | S)·P(S) = (0.25)(0.10) + (0.95)(0.90) = 0.025 + 0.855 = 0.880  (88.0%)",
+    )
+
+    doc.add_paragraph("Incisos (b) y (c) — Aplicación del Teorema de Bayes:")
+    add_formula_box(
+        doc,
+        "Probabilidad de FALSO NEGATIVO:   P(C | −) = [P(− | C)·P(C)] / P(−) = 0.025 / 0.880 = 50/1.760 ≈ 2.84%\n"
+        "Probabilidad de estar SANA real:  P(S | −) = [P(− | S)·P(S)] / P(−) = 0.855 / 0.880 = 1.710/1.760 ≈ 97.16%",
+    )
+
+    add_styled_table(
+        doc,
+        ["Estado real de la paciente", "Total que asiste", "Salen Negativas (−)", "Salen Positivas (+)", "Probabilidad si salió Negativa"],
+        [
+            ["Tiene cáncer (C = 10%)", "200 mujeres", "50 (Falso Negativo)", "150", "2.84% (Falso Negativo: cáncer oculto)"],
+            ["No tiene cáncer / Sana (S = 90%)", "1.800 mujeres", "1.710 (Verdadero Negativo)", "90", "97.16% (efectivamente sana)"],
+            ["Total general", "2.000 mujeres", "1.760 mujeres (88.0%)", "240 mujeres (12.0%)", "100.00%"],
+        ],
+        caption="Tabla 2. Conteo de pacientes y resultado del Teorema de Bayes en el Ejercicio 2.",
+        highlight_row=0,
+    )
+
+    doc.add_paragraph(
+        "Interpretación para la Investigación: Aunque una paciente con resultado negativo tiene un 97.16% de "
+        "probabilidad de estar sana, el 2.84% de Falso Negativo representa a 50 mujeres con cáncer cervicouterino "
+        "que vuelven a casa pensando que no tienen nada. Reducir esos falsos negativos mediante apoyo diagnóstico "
+        "computacional es precisamente uno de los objetivos centrales de nuestra investigación."
+    )
+
     if os.path.exists(fig_path):
         p_img = doc.add_paragraph()
         p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_img.paragraph_format.space_before = Pt(6)
         p_img.paragraph_format.space_after = Pt(2)
         p_img.paragraph_format.keep_with_next = True
-        p_img.add_run().add_picture(fig_path, width=Inches(6.75))
+        p_img.add_run().add_picture(fig_path, width=Inches(6.6))
 
         p_cap = doc.add_paragraph()
         p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_cap.paragraph_format.space_after = Pt(4)
         rc = p_cap.add_run(
-            "Figura 1. Síntesis gráfica de inferencia bayesiana en OncoPredict AI: (a) actualización secuencial "
-            "de P(B+) en el flujo bimodal UCI → InceptionV3; (b) distribuciones a priori vs. a posteriori multiclase "
-            "bajo cambio de dominio hospitalario para alertas koilocíticas."
+            "Figura 1. Comparación visual con el Teorema de Bayes: (a) proporción de cáncer real frente a Falsos "
+            "Positivos cuando el examen da positivo; (b) proporción de Falsos Negativos frente a pacientes sanas "
+            "cuando el examen da negativo."
         )
         rc.italic = True
         rc.font.size = Pt(8.5)
@@ -641,21 +462,17 @@ def generate_word_doc(res, fig_path, out_docx):
 
 
 def main():
-    res = compute_bayesian_exercises()
+    res = compute_simple_exercises()
     fig_path = os.path.join(BASE_DIR, "figura_bayes_cacu_comparativa.png")
     out_docx = os.path.join(BASE_DIR, "Ejercicios_Teorema_Bayes_CaCu.docx")
 
     generate_figure(res, fig_path)
     generate_word_doc(res, fig_path, out_docx)
 
-    ej1 = res["ej1"]
-    ej2 = res["ej2"]
-    print("\n=== RESUMEN DE VERIFICACIÓN MATEMÁTICA ===")
-    print(f"Ej.1 (a) P(B+ | T+)       = {ej1['p_b_pos_given_t_pos']} ({float(ej1['p_b_pos_given_t_pos'])*100:.2f}%)")
-    print(f"Ej.1 (b) P(B+ | T-)       = {ej1['p_b_pos_given_t_neg']} ({float(ej1['p_b_pos_given_t_neg'])*100:.2f}%), VPN = {float(ej1['p_b_neg_given_t_neg'])*100:.2f}%")
-    print(f"Ej.1 (c) P(B+ | T+, C+)   = {ej1['post2_pos']*100:.2f}%")
-    print(f"Ej.2 (a) AlexNet Post C2  = {float(ej2['post_alex_hosp'][1])*100:.2f}%, Falsa alarma C5 = {float(ej2['post_alex_hosp'][4])*100:.2f}%")
-    print(f"Ej.2 (b) IncepV3 Post C2  = {float(ej2['post_inc_hosp'][1])*100:.2f}%, Patología C1∪C2 = {(float(ej2['post_inc_hosp'][0])+float(ej2['post_inc_hosp'][1]))*100:.2f}%")
+    ej1, ej2 = res["ej1"], res["ej2"]
+    print("\n=== RESUMEN DE VERIFICACIÓN ===")
+    print(f"Ejercicio 1 (Positivas = {ej1['tot_pos']}): Sí tiene cáncer = {ej1['p_cancer_pos']*100:.2f}% ({ej1['vp']}), Falso Positivo = {ej1['p_falso_pos']*100:.2f}% ({ej1['fp']})")
+    print(f"Ejercicio 2 (Negativas = {ej2['tot_neg']}): Falso Negativo = {ej2['p_falso_neg']*100:.2f}% ({ej2['fn']}), Realmente Sana = {ej2['p_sana_neg']*100:.2f}% ({ej2['vn']})")
 
 
 if __name__ == "__main__":

@@ -225,14 +225,14 @@ def generate_figures_and_xai():
 
         axes[row_idx, 1].imshow(overlay_g)
         axes[row_idx, 1].set_title(
-            f"Grad-CAM real ({best_arch})\nDeletion AUC = {del_g:.3f}",
+            f"Grad-CAM ({best_arch})\nDeletion AUC = {del_g:.3f}",
             fontsize=10, fontweight="bold"
         )
         axes[row_idx, 1].axis("off")
 
         im_s = axes[row_idx, 2].imshow(s_map, cmap="jet", vmin=0.0, vmax=1.0)
         axes[row_idx, 2].set_title(
-            f"Mapa Score-CAM real\n(Activaciones capa final)",
+            f"Mapa Score-CAM\n(Activaciones capa final)",
             fontsize=10, fontweight="bold"
         )
         axes[row_idx, 2].axis("off")
@@ -249,7 +249,7 @@ def generate_figures_and_xai():
     score_cam.remove_hook()
 
     plt.suptitle(
-        f"Explicabilidad Visual Real (Grad-CAM y Score-CAM) desde {best_arch} en SIPaKMeD (Test)",
+        f"Explicabilidad Visual (Grad-CAM y Score-CAM) en {best_arch} sobre SIPaKMeD (Prueba)",
         fontsize=12.5, fontweight="bold", y=1.01
     )
     plt.tight_layout()
@@ -283,7 +283,7 @@ def generate_figures_and_xai():
     axes[0].set_xticklabels(archs, fontsize=10, fontweight="bold")
     axes[0].set_ylim(min(min(accs), min(f1s)) - 8, 103)
     axes[0].set_ylabel("Porcentaje (%)", fontsize=10.5, fontweight="bold")
-    axes[0].set_title("(A) Desempeño en Prueba (15%, n=608) — Condiciones Idénticas", fontsize=11, fontweight="bold")
+    axes[0].set_title("(A) Desempeño en Prueba (15%, n=608, protocolo común)", fontsize=11, fontweight="bold")
     axes[0].legend(loc="lower right", fontsize=9)
     axes[0].grid(axis="y", linestyle="--", alpha=0.5)
 
